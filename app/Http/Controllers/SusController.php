@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\SusResponse;
+use App\Services\SusService;
+use Illuminate\Http\Request;
+
+class SusController extends Controller
+{
+    /** The ten standard SUS statements (Brooke, 1996). Odd = positive, even = negative. */
+    public const ITEMS = [
+        'I think that I would like to use this system frequently.',
+        'I found the system unnecessarily complex.',
+        'I thought the system was easy to use.',
+        'I think that I would need the support of a technical person to be able to use this system.',
+        'I found the various functions in this system were well integrated.',
+        'I thought there was too much inconsistency in this system.',
+        'I would imagine that most people would learn to use this system very quickly.',
+        'I found the system very cumbersome to use.',
+        'I felt very confident using the system.',
+        'I needed to learn a lot of things before I could get going with this system.',
+    ];
+
+    public function form(Request $request)
+    {
+        $type = $request->user()?->isDriver() ? 'driver' : 'passenger';
+        return view('sus.form', ['items' => self::ITEMS, 'type' => $type]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'respondent_type' => 'required|in:passenger,driver',
+            'answers' => 'required|array|size:10',
+            'answers.*' => 'required|integer|between:1,5',
+        ]);
+        ksort($data['answers']);
+        $answers = array_values($data['answers']);
+
+        SusResponse::create([
+            'respondent_type' => $data['respondent_type'],
+            'user_id' => $request->user()?->id,
+            'answers' => $answers,
+            'score' => SusService::score($answers),   // equation 9
+        ]);
+        return redirect()->route('sus.thanks');
+    }
+
+    public function thanks()
+    {
+        return view('sus.thanks');
+    }
+}

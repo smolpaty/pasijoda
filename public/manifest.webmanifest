@@ -1,0 +1,14 @@
+{
+  "name": "PASIJODA Pickup Stop System",
+  "short_name": "PASIJODA",
+  "description": "Passenger-demand-driven pickup stop optimization for PASIJODA jeepneys",
+  "start_url": "/passenger",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1f3a5f",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

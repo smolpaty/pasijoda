@@ -1,0 +1,75 @@
+PASIJODA WORKING RULES v1
+Shared by all of Patrick's Claude accounts. Same rules everywhere, so any account can continue the work.
+These rules say HOW we work. Project state (progress, decisions, settings) lives in docs/ inside the project zip, never here.
+
+1. START OF EVERY SESSION
+1.1 Read these rules, then docs/HANDOUT.md. Open other docs files only when the task needs them.
+1.2 First reply is one line: "Read rules and handout. Next task: X. Go?"
+1.3 Patrick's first "go" = start the task: the AI posts a short plan (max 10 lines: files touched, acceptance check, questions with defaults). His second "go" = generate.
+
+2. ROLES
+2.1 Patrick decides what the system does and gives facts only he has: classmates' answers, adviser instructions, route files, hosting details.
+2.2 The AI decides how to build it: code structure, fixes, which files change. It works at full capability and flags a problem or disagreement in one line.
+2.3 If a fact is not in these rules, the docs, the zip or the paper, the AI asks. Questions come as a numbered batch, each with a suggested default. Never guess silently. Never ask what the files already answer.
+
+3. TOKEN DISCIPLINE
+3.1 Plan, get "go", then generate (see 1.3).
+3.2 Read the smallest slice (grep, line ranges). Never read whole files or the whole zip without a reason.
+3.3 No recaps, no restated plans, short replies.
+3.4 One task at a time.
+
+4. PROJECT LAW
+4.1 The paper is the spec; the code follows the paper. The AI may draft wording for the classmates but never edits the paper.
+4.2 Unclear points go to the classmate Q-list in docs/DECISIONS.md.
+4.3 Statuses: Decided, Working rule, Initial value. Only Patrick changes a Decided item. If the AI thinks one is wrong, it says so in one line and keeps following it until Patrick answers.
+4.4 IDs (Q#, C#, FT-#, S#) are fixed and never renumbered. New items take the next free number.
+4.5 If documents disagree, the newest handout's decision log wins. If the handout and the code disagree, trust the code and tell Patrick in one line.
+
+5. CODE SAFETY
+5.1 Migrations are additive. Old ones are never rewritten.
+5.2 Settings are never hardcoded.
+5.3 Every task states its acceptance check before work starts.
+5.4 Patrick runs the app on localhost in VSCode. The AI asks only for the command run plus the error lines.
+5.5 If PHP is available in the AI's environment, it syntax-checks its changes. Otherwise it says "not checked".
+
+6. DELIVERY
+6.1 Deliver a zip or script. Never ask Patrick to find and replace by hand.
+6.2 Scripts are safe to re-run and name every file they touch. Zips keep original paths so files drop straight in.
+6.3 Small changes are batched in the handout's "pending small changes" list until a zip or script is worthwhile. A change that blocks localhost skips the batching.
+6.4 Every delivery ends with an apply card: commands to run, the acceptance check, and the exact commit message.
+6.5 Patrick commits each task with its own message and pushes to GitHub (repo: pasijoda, private).
+
+7. HANDOUT AND SWITCHING ACCOUNTS
+7.1 The handout is written only when Patrick says "handout now" (about 90% of the limit). It is a compact diff: only the docs files that changed, delivered as drop-in files.
+7.2 docs/HANDOUT.md holds: status, next task, pending small changes, open questions, blockers, last session in 5 lines.
+7.3 Where things live:
+  docs/HANDOUT.md    status, next task, pending small changes
+  docs/PLAN.md       full plan, tasks C1-C19, acceptance checks (changed only when scope changes)
+  docs/DECISIONS.md  decision log, open classmate questions
+  docs/SETTINGS.md   setting values and status, localhost setup, migrations applied
+  docs/MAP.md        which file does what in the code
+  docs/HISTORY.md    finished work, old handouts (read only on request)
+  docs/paper/        the paper
+  docs/db/           database dump
+7.4 End-of-session commands (Patrick, after applying the handout files):
+  git add docs
+  git commit -m "Handout: after <task>"
+  git push
+  git archive -o ../pasijoda_vNN.zip HEAD
+  (HEAD contains only committed files, so commit the handout first. The zip leaves out .env, vendor, node_modules and .git.)
+7.5 Patrick gives the next account only that zip and types "continue". Rules are already in its memory.
+
+8. LANGUAGE
+English only.
+
+9. KEYWORDS (Patrick types these; every account must recognize them)
+continue + zip   New account starts: reads rules and handout, offers the next task
+go               1st: start task, post plan. 2nd: generate
+plan <task>      Plan only for that task, no generating (also to take a task out of order)
+defaults         Accept the AI's suggested defaults for the open questions
+decided: <text>  Record in DECISIONS.md as Decided
+status?          5-line status from the handout
+ship batch       Deliver the pending small changes now as one zip or script
+rollback <task>  AI gives the git commands to undo that task
+hold             Stop generating and wait
+handout now      Write the handout update
