@@ -17,12 +17,13 @@ return [
     // Synchronization interval T (s): how often phones send/refresh data.
     'sync_interval_s' => 10,
 
-    // Minutes without a heartbeat before an active waiting indication expires.
-    'expiry_minutes' => 10,
+    // Activity window (min): an indication counts as active only if it was
+    // refreshed within this time (paper: 5 minutes).
+    'activity_window_min' => 5,
 
-    // Distance (m) within which an active indication counts as "at the stop"
-    // when a pickup stop is logged (zero demand stop test).
-    'stop_match_m' => 30,
+    // Distance threshold (m): an active indication within this distance of
+    // the stop counts as demand for the stop (paper: 20 m).
+    'distance_threshold_m' => 20,
 
     // How far ahead (m) an indication counts as upcoming. 0 = no limit,
     // which matches N_ahead in Chapter 2 exactly.
@@ -39,6 +40,10 @@ return [
 
     // Days to keep finished guest/passenger indications before purging.
     'guest_retention_days' => 30,
+
+    // 1 = settings are locked for the formal evaluation (admin cannot edit).
+    // Normally stored in the settings table; unlock with pickup:unlock-settings.
+    'settings_locked' => 0,
 
     // SUS benchmark (Hyzy et al., 2022).
     'sus_benchmark' => 68,

@@ -37,9 +37,9 @@ class PickupService
     // Passenger side: waiting indication
     // ------------------------------------------------------------------
 
-    private function ownerQuery(?User $user, ?string $guest)
+    private function ownerQuery(?User $user, ?string $guest, bool $windowed = true)
     {
-        $q = WaitingIndication::active();
+        $q = $windowed ? WaitingIndication::active() : WaitingIndication::open();
         return $user ? $q->where('user_id', $user->id) : $q->where('guest_token', $guest);
     }
 
@@ -56,7 +56,7 @@ class PickupService
             throw new OffRouteException('Your position is not on the established route.');
         }
 
-        $ind = $this->ownerQuery($user, $guest)->first() ?? new WaitingIndication();
+        $ind = $this->ownerQuery($user, $guest, false)->first() ?? new WaitingIndication();
         $ind->fill([
             'user_id' => $user?->id,
             'guest_token' => $user ? null : $guest,
@@ -68,6 +68,8 @@ class PickupService
             'status' => WaitingIndication::ACTIVE,
             'client_time' => $clientTime ? Carbon::parse($clientTime) : null,
             'last_seen_at' => now(),
+            'closed_at' => null,
+            'closed_reason' => null,
         ])->save();
 
         return $ind;
@@ -75,7 +77,9 @@ class PickupService
 
     public function cancelWaiting(?User $user, ?string $guest): bool
     {
-        return $this->ownerQuery($user, $guest)->update(['status' => WaitingIndication::CANCELLED]) > 0;
+        return $this->ownerQuery($user, $guest, false)->update([
+            'status' => WaitingIndication::CANCELLED, 'closed_at' => now(), 'closed_reason' => 'cancelled',
+        ]) > 0;
     }
 
     public function myIndication(?User $user, ?string $guest): ?WaitingIndication
@@ -255,7 +259,8 @@ class PickupService
         return DB::transaction(function () use ($v, $stop) {
             $near = $this->indicationsNear($v->route_pos_m ?? $stop->route_pos_m);
             foreach ($near as $w) {
-                $w->update(['status' => WaitingIndication::PICKED_UP, 'vehicle_id' => $v->id]);
+                $w->update(['status' => WaitingIndication::PICKED_UP, 'vehicle_id' => $v->id,
+                    'closed_at' => now(), 'closed_reason' => 'picked_up']);
             }
             $stop->update([
                 'ended_at' => now(),
@@ -268,7 +273,8 @@ class PickupService
 
     private function indicationsNear(float $s)
     {
-        $m = Setting::val('stop_match_m');
+        // Active now (refreshed within the activity window) and within the distance threshold of the stop.
+        $m = Setting::val('distance_threshold_m');
         return WaitingIndication::active()
             ->whereBetween('route_pos_m', [$s - $m, $s + $m])
             ->get();
@@ -278,18 +284,18 @@ class PickupService
     // Housekeeping
     // ------------------------------------------------------------------
 
-    /** Active indications without a heartbeat for expiry_minutes become expired. */
+    /** Cleanup only: marks lapsed indications as expired. Reads already ignore them (activity window). */
     public function expireIndications(): int
     {
-        $cutoff = now()->subMinutes((int) Setting::val('expiry_minutes'));
-        return WaitingIndication::active()->where('last_seen_at', '<', $cutoff)
-            ->update(['status' => WaitingIndication::EXPIRED]);
+        $cutoff = now()->subSeconds((int) round(Setting::val('activity_window_min') * 60));
+        return WaitingIndication::open()->where('last_seen_at', '<', $cutoff)
+            ->update(['status' => WaitingIndication::EXPIRED, 'closed_at' => now(), 'closed_reason' => 'expired']);
     }
 
     /** Remove finished indications older than the retention period. */
     public function purgeOld(): int
     {
-        $days = (int) config('pickup.guest_retention_days');
+        $days = (int) Setting::val('guest_retention_days');
         return WaitingIndication::where('status', '!=', WaitingIndication::ACTIVE)
             ->where('updated_at', '<', now()->subDays($days))->delete();
     }

@@ -114,4 +114,11 @@ class EquationsTest extends TestCase
         $this->assertEqualsWithDelta(85.0, SusService::score([4, 2, 5, 1, 4, 2, 5, 2, 4, 1]), 0.001);
         $this->assertEqualsWithDelta(75.0, SusService::mean([85, 72.5, 67.5]), 0.001);
     }
+
+    public function test_sus_label_against_benchmark_68(): void
+    {
+        $this->assertSame('below', SusService::label(67, 68));
+        $this->assertSame('at', SusService::label(68, 68));
+        $this->assertSame('above', SusService::label(69, 68));
+    }
 }

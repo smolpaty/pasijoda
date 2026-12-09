@@ -13,9 +13,20 @@ class Setting extends Model
 
     /** Keys the admin may change; defaults live in config/pickup.php. */
     public const KEYS = [
-        'tau_m', 'sync_interval_s', 'expiry_minutes', 'stop_match_m',
+        'tau_m', 'sync_interval_s', 'activity_window_min', 'distance_threshold_m',
         'lookahead_m', 'avg_stop_seconds', 'assumed_speed_kmh', 'stale_after_s',
+        'guest_retention_days',
     ];
+
+    public static function isLocked(): bool
+    {
+        return static::val('settings_locked') >= 1;
+    }
+
+    public static function setLocked(bool $locked): void
+    {
+        static::updateOrCreate(['name' => 'settings_locked'], ['value' => $locked ? '1' : '0']);
+    }
 
     public static function val(string $name): float
     {

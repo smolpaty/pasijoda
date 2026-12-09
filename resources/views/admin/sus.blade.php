@@ -16,7 +16,7 @@
         <p style="margin:0">
             Benchmark: {{ $benchmark }} (Hyzy et al., 2022; a general reference from digital health apps, not a transport standard).
             @if ($overall !== null)
-                The overall mean is {{ $overall >= $benchmark ? 'at or above' : 'below' }} the benchmark.
+                The overall mean is {{ ['above' => 'above', 'at' => 'equal to', 'below' => 'below'][$label] }} the benchmark ({{ ['above' => 'above average', 'at' => 'average', 'below' => 'below average'][$label] }}).
             @endif
         </p>
     </div>

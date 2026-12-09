@@ -1,0 +1,307 @@
+
+
+THESIS-SAVE-POINT-November-25-2026.txt
+
+PASIJODA_final_plan.md
+
+pasijoda_pickup (4).sql
+
+latest.zip
+What files do you need? Then lets plan this part by part, I tried doing in one account but the lmit bugged and when I tried again it lmited instantly. I want to plan by parts now so I can continue per account. I attached the sql, final plan md, last saved point, and the latest zip file. Also, is the rules for making inside the latest zip?
+
+Yes, the rules are in the zip: docs/PASIJODA_RULES.txt. It also holds the handout and docs set, so each account can pick up from the zip alone.
+
+Files I need: none. The zip has composer.json, docs/PLAN.md, DECISIONS.md, SETTINGS.md, MAP.md, the code and a copy of the SQL dump. I won’t ask for the SQL separately. The one thing missing is .env.example, and you can skip it unless a task needs it.
+
+Where you are: docs/HANDOUT.md dated 12-07 says the code is untouched and the next task is C1 (defaults to 20 m and 5 min, and rename the settings to the paper’s terms). It has two open questions with defaults:
+
+Rename stop_match_m to distance_threshold_m and expiry_minutes to activity_window_min. Default: yes.
+Is the route in the dump the real route? Default: assume it is a placeholder.
+How to continue per account: each new account only needs the zip and the word “continue”. It reads the rules and handout, then offers the next task. Say “plan C1” for a plan without generating, then “go” to generate. When an account nears its limit, say “handout now” and apply the files it gives you.
+
+Should I plan C1 now? The default is yes to question 1 and placeholder for question 2.
+
+
+If we use your voice, is that possible? Not a natural one. In this session I have no voice or audio-generation tool, so I can't produce a voiceover file myself. I could check whether the environment has a basic text-to-speech engine installed, but it would sound robotic, and with no network access
+
+PASTED
+Here is the last AI Claude conversation that limited. Read and lets make a part by part plan so I can work across many accounts. Good? And how will I implement this? Zips? Lets plan first.
+
+Good plan. The last account got through design and some code, but it never sent a stage zip, so nothing from it exists. Your repo is still at the baseline, and the next task is C1.
+
+Proposed split. Each part is sized to fit in one account and ends in a zip you can commit:
+
+Part	Content	Plan items
+P1	Definitions: 20 m / 5 min, key renames, expiry checked on every read, SUS wording, settings lock	C1, C2, C16, C12
+P2	Data foundation: one additive migration and models for the new tables and columns, plus splitting the route into two lines	C6, section 8.4, part of C5
+P3	Direction, per-line demand, driver list, confirm-new-spot prompt	C5, C4, C14
+P4	Pickup detection, closing reasons, automatic +1 with undo, zero demand rule	C13, C3
+P5	Stop detection on the driver’s phone, terminal zones, stop log fields, percentage and STA	C8
+P6	Wake lock, GPS filter, full offline queue, privacy, retention	C11, C7, C10, C15
+P7	Run modes, scenario marker, test mode, automated tests, export, calibration tool	C9, C18
+P8	Remaining optimizations and HTTPS guidance	C19, C17
+How you implement each part:
+
+Unzip the part’s zip over C:\xampp\htdocs\pickupstop. It keeps the original paths, so the files drop straight in.
+Run the commands on the apply card. At most these are php artisan migrate and php artisan test.
+Commit with the exact message on the card, then push.
+When an account nears its limit, say “handout now” and apply the docs files it gives you.
+For the next account, run git archive -o ../pasijoda_vNN.zip HEAD, attach that zip and type “continue”.
+The rules are inside the zip, so every account follows the same process.
+
+Checks: I can syntax-check PHP and JS here, but I can’t run Laravel. Bugs that only show when the app runs will come back to you as error lines.
+
+Do you approve this split? My recommendation is yes. After that, type “go” and I’ll post the short P1 plan.
+
+Too much parts, can we make it not 8 zips? How about 4? im afraid you'll limit.
+
+Yes, 4 zips works.
+
+Zip	Content	Plan items
+Z1	Definitions and data: P1 plus P2, with one migration for all new tables and columns, and the route split	C1, C2, C16, C12, C6, 8.4
+Z2	Direction and pickup logic: P3 plus P4	C5, C4, C14, C13, C3
+Z3	Stop detection and reliability: P5 plus P6	C8, C11, C7, C10, C15
+Z4	Test tools and cleanup: P7 plus P8	C9, C18, C19, C17
+Bigger zips raise the risk of hitting the limit mid-zip, and I can’t fully prevent that. So I’d split the work this way:
+
+Each zip is built in stages, and a small stage zip is sent after each stage. If the account cuts off, you apply the last stage zip and the next account continues from there.
+Z1 goes first and is the safest, because the other three depend on its migration.
+If time runs short, the protected order is Z1, Z2, Z3, Z4. Z4 can slip without hurting your thesis numbers.
+Do you approve 4 zips? My recommendation is yes. Then type “go” and I’ll post the short Z1 plan.
+
+I want to be token efficient. Is 8 zips better than the 4?
+
+Yes, for tokens 4 zips is better.
+
+Each zip repeats overhead: the plan, the code reads and the apply card. Fewer zips means less of that.
+Each new account has to re-read the rules, handout and code. Fewer handoffs means fewer of those re-reads.
+The tradeoff is limit risk. A bigger zip is more likely to be cut off before it finishes, which wastes the tokens already spent. The stage zips reduce that risk.
+So 4 zips is the better choice, as long as I send the stage zips. Type “go” and I’ll post the short Z1 plan.
+
+Read everything needed and is the plan all good? Lets plan everything and read before generating to not waste tokens.
+
+I read the services, API controllers, models, migrations, JS, routes and docs. The plan holds, and the code matches your handout. This is the full build plan in 4 zips.
+
+Findings that change the plan slightly
+
+The driver page already has a screen wake lock. Only the passenger page lacks one, so C11 is smaller.
+The offline queue keeps only the latest request per key (common.js). It would drop on-board changes and stop events, so C7 means a separate append-only queue.
+Admin route import cancels every active indication (AdminController line 73). The route split has to avoid that.
+driver.js already sends GPS every T seconds. Stop detection needs a faster local GPS watch plus a state machine on top of that.
+Vehicle 1 has a stale on_board = 9 in the dump. I’ll reset it in the migration.
+Z1: definitions, data, route (C1, C2, C16, C12, C6, 8.4, route split)
+
+One additive migration:
+New tables: route_lines, vehicle_positions, on_board_events, passenger_tracks, runs, scenario_marks, observer_notes.
+New columns on waiting_indications, stop_logs, vehicles and route_points.
+The loop is split at its Bayan turnaround into two lines. I’ll verify the turnaround from the SQL data and put its coordinates on the apply card.
+Settings get the paper’s names (distance_threshold_m, activity_window_min) and the new keys, including a lock switch.
+active() checks last_seen_at on every read.
+Files touched: config/pickup.php, Setting, PickupService, RouteService, AdminController, the settings and route views, the SUS view, tests.
+Acceptance: settings page shows 20 m and 5 min, expiry works with the scheduler off, php artisan migrate passes.
+Z2: direction and pickup logic (C5, C4, C14, C13, C3)
+
+DemandService filters by line, and direction is detected from GPS movement.
+The passenger page suggests a direction and the passenger confirms it.
+The driver view gets a route-ordered list, and a move-spot prompt appears for a new press from a new spot.
+Pickup detection uses the moved-away and travelling-together signals plus the “I was picked up” button.
+Confidence levels (confirmed, probable, uncertain), closing reasons, automatic +1 with undo, and the zero demand rule from plan 6.2.
+The duplicate-indication race in setWaiting is fixed here.
+Acceptance: a passenger on the return line never appears for an outbound jeepney, and a lapsed indication gives a zero demand stop.
+Z3: stop detection and reliability (C8, C11, C7, C10, C15)
+
+Driver-phone stop state machine, terminal zones, stop type from boarding events, new stop-log fields, zero demand percentage and STA.
+Passenger wake lock, GPS accuracy filter, append-only offline queue with original timestamps, privacy cleanup, retention purge.
+Acceptance: a scripted GPS trail produces the expected stops, and queued events keep their original times.
+Z4: test tools and cleanup (C9, C18, C19, C17)
+
+Advice and record-only run modes, scenario marker panel, scripted test mode with an adjustable clock.
+Automated tests for FT-01..09 and S1..S5, log-sheet export, and a calibration page that replays a saved GPS trail.
+Cheap optimizations, plus a new seeded password.
+Acceptance: php artisan test passes and the export columns match the sheet.
+Delivery: each zip carries its own updated docs/HANDOUT.md. That way, if an account cuts off, you apply the last zip and the next account continues with no extra step. Stage zips go out mid-build as agreed.
+
+Questions, defaults in brackets
+
+Keep the manual Start/End stop taps as a fallback next to automatic detection? [Yes]
+Terminal zone radius 100 m around each route end? [Yes]
+Z1 includes the real route split, so I’ll show you the turnaround coordinates on the apply card to check on a map. [Yes]
+Reply “defaults” or answer by number, then type “go” to start Z1.
+
+Send the plan as code block, I will hand it out to every Ai I use so you all have the same context and brain. Is this good so we carry over if you limit? How can I do this effectively? What do you need to put in that handout?
+
+Yes, this works. The most reliable way is to keep the plan inside the repo, so every zip carries it and no account depends on your pasted text.
+
+How to do it
+
+Save the block below as docs/DELIVERY.md and commit it: git add docs, git commit -m "Docs: delivery plan Z1-Z4", git push.
+For a new account, run git archive -o ../pasijoda_vNN.zip HEAD, attach that zip and type “continue”. The account reads the rules, the handout and DELIVERY.md.
+Each zip I build updates the STATUS line at the bottom of DELIVERY.md and HANDOUT.md. That keeps the next account in sync.
+If an account cuts off mid-zip, apply the last stage zip first. The next account then continues from the STATUS line.
+# DELIVERY PLAN (Z1-Z4). Agreed Dec 9 2026. Read with PASIJODA_RULES.txt, HANDOUT.md.
+Goal: implement all of docs/PLAN.md in 4 zips. Patrick tests later; he runs only
+"php artisan migrate" and "php artisan test" at the end. Account may cut off, so
+build in stages and send a small stage zip after each stage. Each zip includes updated
+docs/HANDOUT.md and the STATUS line below. Final zip per Z is cumulative for that Z.
+
+## Agreed assumptions (Working rule / Initial value, classmates confirm)
+- Use PLAN.md working rules and initial values; no classmate answers yet.
+- Rename keys: stop_match_m -> distance_threshold_m, expiry_minutes -> activity_window_min.
+- Route in DB (1019 pts, imported Oct 21) is REAL, not dummy (Patrick, classmate made it).
+  It is one closed loop ~16.04 km; Bayan turnaround near 8.59 km (14.3316, 120.9384).
+  Split into outbound/return lines at the turnaround found from the data. Show the coordinates
+  on the apply card for Patrick to check on a map. Do not use admin route import for the
+  split (it cancels all active indications).
+- Terminal zone radius 100 m around each line end (setting).
+- Keep manual driver Start/End stop taps as fallback beside automatic detection.
+- Settings lock ships OFF; Patrick turns it on before the formal evaluation.
+- Untuned values to flag at the end: stop detection thresholds, terminal radius,
+  moved-away speed, travel-together values, new-spot distance. Need a pilot drive.
+- Vehicle 1 has stale on_board = 9 in the dump; reset in the migration.
+
+## Code facts found (Dec 9, verified)
+- Driver page already has a screen wake lock; passenger page does not (C11).
+- common.js queue keeps only the latest request per key; on-board and stop events
+  need a separate append-only queue with original timestamps (C7).
+- Admin routeImport cancels every active indication (AdminController ~line 73).
+- driver.js sends GPS every T s; stop detection needs a faster local watchPosition.
+- WaitingIndication::active() checks status only (C2). startStop uses stop_match_m,
+  no look-back, no type (C3, C8). endStop marks all within range as picked up (C13).
+- Only 9 unit tests, equations only. Migrations are additive, dated 2026_10_17_00000N;
+  new ones use 2026_12_xx names.
+- Eq 8 STA is in AdminController stops(). Settings go through Setting::val(), never hardcoded.
+
+## Z1  Definitions + data + route   (C1, C2, C16, C12, C6, PLAN 8.4, route split)
+- One additive migration: new tables route_lines, vehicle_positions, on_board_events,
+  passenger_tracks, runs, scenario_marks, observer_notes; new columns on
+  waiting_indications (line, direction, closed_at, closed_reason, closed_confidence,
+  credited_vehicle), stop_logs (type, run, scenario, line, in_terminal, nearest_distance,
+  recommendation_at_start, review_flag...), vehicles (line, direction), route_points (line).
+- Settings: paper names and values (20 m, 5 min), new keys from PLAN 8.2, lock switch,
+  sus_benchmark and guest_retention in Setting::KEYS. SUS: above 68 above average, 68 average.
+- active() also checks last_seen_at on every read; cron becomes cleanup only.
+- Touch: config/pickup.php, Setting, PickupService, RouteService, AdminController,
+  admin settings/route/sus views, tests.
+- Accept: settings page shows new names and 20 m / 5 min; expiry works with scheduler off;
+  SUS label correct at 67/68/69; migrate passes; two lines exist.
+
+## Z2  Direction + pickup logic   (C5, C4, C14, C13, C3)
+- RouteService per line; DemandService filters by line; jeepney direction from GPS movement
+  (unknown at start/while stopped, keeps last line, switches at terminals).
+- Passenger page suggests direction, passenger confirms; snap to chosen line.
+- Driver view: route-ordered list with distance, total count, pins; STOP/CONTINUE stays main.
+- Move-spot confirmation prompt (below drift setting = ignored silently).
+- Pickup detection: moved-away, travelling-together (30-60 s), "I was picked up" button,
+  expiry; confidence confirmed/probable/uncertain; closing reasons; "Did you board?" prompt;
+  automatic +1 with driver undo; closing removes indication for every driver.
+- Zero demand rule PLAN 6.2 (active at stop start, same line, within 20 m straight line).
+- Fix setWaiting duplicate race and make on-board change atomic here.
+- Accept: return-line passenger never shown to an outbound jeepney; lapsed indication =
+  zero demand stop; active at 15 m = not zero demand.
+
+## Z3  Stop detection + reliability   (C8, C11, C7, C10, C15)
+- Driver phone: continuous GPS, state machine moving/slowing/stopped/moving, back-dated start,
+  min duration, terminal exclusion, stop type from on-board events, raw trail saved.
+- Stop log fields, zero demand percentage (Z / pickup stops x 100), STA per run/scenario/overall.
+- Passenger wake lock, keep reporting until decided, GPS accuracy filter.
+- Append-only offline queue for positions, on-board, stop events, passenger positions.
+- Privacy: list of stored data, minimize; retention purge per settings; delete passenger
+  tracks soon after pickup decided.
+- Accept: scripted trail yields expected stops; queued events keep original times.
+
+## Z4  Test tools + cleanup   (C9, C18, C19, C17)
+- Run modes advice / record-only, runs, scenario marker panel (S1-S5), scripted test mode
+  with adjustable clock (S5), automated tests FT-01..09 and S1..S5, log-sheet export,
+  calibration page (replay saved GPS trail vs observer notes).
+- C19 cheap fixes: seeded password, route cache per request, settings read cache, rate limit,
+  indexes, service worker /passenger cache, Leaflet local copy. C17: HTTPS guidance only.
+- Accept: php artisan test passes; export columns match the log sheet.
+
+## Protected order if time runs short
+Z1, Z2, Z3, Z4. Within Z4 first C9; C19 can slip.
+
+## Delivery per zip
+Zip keeps original paths. Apply card: unzip over C:\xampp\htdocs\pickupstop, commands
+(php artisan migrate; php artisan test at the end), acceptance check, exact commit message.
+Check PHP with php -l and JS with node --check where possible; Laravel itself cannot run
+in the AI environment, say "not checked" for framework behavior.
+
+## STATUS (update in every zip)
+Z1: not started | Z2: not started | Z3: not started | Z4: not started
+Last stage zip: none
+Do you want me to start Z1 now? Type “go”. Otherwise, apply this file first.
+
+PS C:\xampp\htdocs\pickupstop> git add docs
+warning: in the working copy of 'docs/DELIVERY.md', CRLF will be replaced by LF the next time Git touches it
+PS C:\xampp\htdocs\pickupstop> git commit -m "Docs: delivery plan Z1-Z4
+
+git commit -m "Docs: delivery plan Z1-Z4"
+git push
+
+Your commit command was pasted with a missing closing quote, so PowerShell is still waiting for the rest. The >> prompt means it hasn’t run.
+
+Press Ctrl+C to cancel.
+Run these one at a time:
+git commit -m "Docs: delivery plan Z1-Z4"
+git push
+The CRLF warning is harmless. Paste the output if either command errors. Once the push works, type “go” and I’ll start Z1.
+
+warning: in the working copy of 'docs/DELIVERY.md', CRLF will be replaced by LF the next time Git touches it
+PS C:\xampp\htdocs\pickupstop> git commit -m "Docs: delivery plan Z1-Z4
+
+git commit -m "Docs: delivery plan Z1-Z4"
+git push
+git commit -m "Docs: delivery plan Z1-Z4"
+git push
+
+Same problem, and the stray lines are still stuck in the prompt. The quote from the first git commit -m "Docs... was never closed, so everything you paste after it gets swallowed.
+
+Press Ctrl+C until the prompt shows PS C:\xampp\htdocs\pickupstop> with no >>.
+Type or paste only this one line, then press Enter:
+git commit -m "Docs: delivery plan Z1-Z4"
+When it finishes, run:
+git push
+Send one command at a time and don’t paste the earlier lines again. If the output looks wrong, paste it here.
+
+Enumerating objects: 6, done.
+Counting objects: 100% (6/6), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (4/4), done.
+Writing objects: 100% (4/4), 3.37 KiB | 3.37 MiB/s, done.
+Total 4 (delta 2), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (2/2), completed with 2 local objects.
+To https://github.com/smolpaty/pasijoda.git
+   512d841..608553c  main -> main
+PS C:\xampp\htdocs\pickupstop>
+
+The push worked, and main is now at 608553c with docs/DELIVERY.md in the repo.
+
+Type go and I’ll start Z1. Because the full plan is already agreed, I’ll skip the separate Z1 plan and build it, sending a stage zip after the migration and settings are done.
+
+How many parts does our plan have?
+
+Four parts, Z1 to Z4:
+
+Z1: definitions, data and route split
+Z2: direction and pickup logic
+Z3: stop detection and reliability
+Z4: test tools and cleanup
+Each part is built in stages, and a stage zip goes out after each stage. Type “go” to start Z1.
+
+Okay start Z1.
+
+Ran 5 commands, updated tasks
+Z1 is in progress. I’m writing the migration, settings rename and lock, the route-line split and the SUS wording. One finding from your route data: outbound and return use the same road for most of the route and only diverge in a loop near Bayan (about 6.9 to 9.7 km along the route). I’ll split at the point farthest from the start (14.3284504, 120.9329416, 7.88 km) and make the split point changeable in admin, so the zip won’t depend on this guess.
+
+Ran a command
+You are out of free messages until tomorrow at 3:10 AM
+
+
+
+Claude is AI and can make mistakes.
+Z1: migration, models, settings, route split, expiry, SUS, lock
+Uploads: latest.zip, pasijoda_pickup (4).sql +2
+Uploads
+latest.zip
++3
+Usage limit reached

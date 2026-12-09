@@ -24,6 +24,7 @@ Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function
 
     Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
     Route::post('/settings', [AdminController::class, 'settingsUpdate'])->name('settings.update');
+    Route::post('/settings/lock', [AdminController::class, 'settingsLock'])->name('settings.lock');
 
     Route::get('/sus', [AdminController::class, 'sus'])->name('sus');
 });

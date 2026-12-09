@@ -26,6 +26,13 @@ class SusService
         return $sum * 2.5;
     }
 
+    /** Compared with the benchmark at one decimal (as displayed): above = above average, equal = average. */
+    public static function label(float $mean, float $benchmark): string
+    {
+        $m = round($mean, 1);
+        return $m > $benchmark ? 'above' : ($m == round($benchmark, 1) ? 'at' : 'below');
+    }
+
     /** @param float[] $scores */
     public static function mean(array $scores): ?float
     {

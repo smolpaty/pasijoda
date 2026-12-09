@@ -70,7 +70,7 @@ class AdminController extends Controller
                 RoutePoint::create(['seq' => $i, 'lat' => $p['lat'], 'lng' => $p['lng'], 'cum_m' => round($cum[$i], 2)]);
             }
             // Old matches refer to the old route.
-            WaitingIndication::active()->update(['status' => WaitingIndication::CANCELLED]);
+            WaitingIndication::open()->update(['status' => WaitingIndication::CANCELLED, 'closed_at' => now(), 'closed_reason' => 'route_changed']);
             Vehicle::query()->update(['route_pos_m' => null]);
         });
         $service->forgetRoute();
@@ -228,11 +228,14 @@ class AdminController extends Controller
         foreach (Setting::KEYS as $k) {
             $values[$k] = Setting::val($k);
         }
-        return view('admin.settings', ['values' => $values]);
+        return view('admin.settings', ['values' => $values, 'locked' => Setting::isLocked()]);
     }
 
     public function settingsUpdate(Request $request)
     {
+        if (Setting::isLocked()) {
+            return back()->withErrors(['settings' => 'Settings are locked for the formal evaluation.']);
+        }
         $rules = [];
         foreach (Setting::KEYS as $k) {
             $rules[$k] = 'required|numeric|min:0';
@@ -242,6 +245,12 @@ class AdminController extends Controller
             Setting::updateOrCreate(['name' => $k], ['value' => (string) $v]);
         }
         return back()->with('status', 'Settings saved.');
+    }
+
+    public function settingsLock()
+    {
+        Setting::setLocked(true);
+        return back()->with('status', 'Settings locked. Unlock on the server with: php artisan pickup:unlock-settings');
     }
 
     // ---------------------------- SUS ----------------------------
@@ -256,6 +265,7 @@ class AdminController extends Controller
         }
         $overall = SusService::mean($all->pluck('score')->all());
         return view('admin.sus', ['all' => $all->take(100), 'byType' => $byType, 'overall' => $overall,
-            'n' => $all->count(), 'benchmark' => (float) config('pickup.sus_benchmark')]);
+            'n' => $all->count(), 'benchmark' => (float) config('pickup.sus_benchmark'),
+            'label' => $overall !== null ? SusService::label($overall, (float) config('pickup.sus_benchmark')) : null]);
     }
 }
