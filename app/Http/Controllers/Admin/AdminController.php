@@ -23,7 +23,7 @@ class AdminController extends Controller
     public function dashboard(PickupService $service)
     {
         return view('admin.dashboard', [
-            'route' => $service->route(),
+            'routes' => $service->routes(),
             'active' => WaitingIndication::active()->count(),
             'vehicles' => Vehicle::count(),
             'drivers' => User::where('role', User::ROLE_DRIVER)->count(),
@@ -36,47 +36,57 @@ class AdminController extends Controller
 
     public function routeForm(PickupService $service)
     {
-        return view('admin.route', ['route' => $service->route()]);
+        return view('admin.route', ['routes' => $service->routes()]);
     }
 
-    /** Import the established route from GeoJSON (LineString) or "lat,lng" lines. */
+//12102026 start pat (two lines)
+    /** Import one or both lines from GeoJSON (LineString) or "lat,lng" lines. */
     public function routeImport(Request $request, PickupService $service)
     {
-        $request->validate(['geojson' => 'nullable|string', 'file' => 'nullable|file|max:2048']);
-        $raw = $request->file('file') ? file_get_contents($request->file('file')->getRealPath()) : (string) $request->input('geojson');
-        $raw = trim(preg_replace('/^\xEF\xBB\xBF/', '', $raw)); // alisin ang BOM
+        $request->validate([
+            'geojson1' => 'nullable|string', 'file1' => 'nullable|file|max:2048',
+            'geojson2' => 'nullable|string', 'file2' => 'nullable|file|max:2048',
+        ]);
 
-        if ($raw === '') {
-            throw ValidationException::withMessages(['geojson' => 'Walang natanggap na laman. Mag-upload ng file o i-paste ang route.']);
-        }
-
-        if (in_array($raw[0], ['{', '['], true)) {
-            json_decode($raw);
-            if (json_last_error() !== JSON_ERROR_NONE) {
-                throw ValidationException::withMessages(['geojson' => 'Sira ang JSON: ' . json_last_error_msg()]);
+        $lines = [];
+        foreach ([1, 2] as $n) {
+            $raw = $request->file("file$n") ? file_get_contents($request->file("file$n")->getRealPath()) : (string) $request->input("geojson$n");
+            $raw = trim(preg_replace('/^\xEF\xBB\xBF/', '', $raw)); // alisin ang BOM
+            if ($raw === '') {
+                continue;
+            }
+            if (in_array($raw[0], ['{', '['], true)) {
+                json_decode($raw);
+                if (json_last_error() !== JSON_ERROR_NONE) {
+                    throw ValidationException::withMessages(["geojson$n" => 'Sira ang JSON: ' . json_last_error_msg()]);
+                }
+            }
+            $lines[$n] = $this->parseRoute($raw);
+            if (count($lines[$n]) < 2) {
+                throw ValidationException::withMessages(["geojson$n" => 'The line needs at least two points. Use GeoJSON LineString ([lng, lat] pairs) or one "lat,lng" per line.']);
             }
         }
-
-        $points = $this->parseRoute($raw);
-
-        if (count($points) < 2) {
-            throw ValidationException::withMessages(['geojson' => 'The route needs at least two points. Use GeoJSON LineString ([lng, lat] pairs) or one "lat,lng" per line.']);
+        if (!$lines) {
+            throw ValidationException::withMessages(['geojson1' => 'Walang natanggap na laman. Mag-upload ng file o i-paste ang route.']);
         }
 
-        $cum = (new RouteService($points))->cumulative();   // haversine, computed once
-        DB::transaction(function () use ($points, $cum) {
-            RoutePoint::query()->delete();
-            foreach ($points as $i => $p) {
-                RoutePoint::create(['seq' => $i, 'lat' => $p['lat'], 'lng' => $p['lng'], 'cum_m' => round($cum[$i], 2)]);
+        DB::transaction(function () use ($lines) {
+            foreach ($lines as $n => $points) {
+                $cum = (new RouteService($points))->cumulative();   // haversine, computed once
+                RoutePoint::where('line', $n)->delete();
+                foreach ($points as $i => $p) {
+                    RoutePoint::create(['line' => $n, 'seq' => $i, 'lat' => $p['lat'], 'lng' => $p['lng'], 'cum_m' => round($cum[$i], 2)]);
+                }
             }
             // Old matches refer to the old route.
             WaitingIndication::open()->update(['status' => WaitingIndication::CANCELLED, 'closed_at' => now(), 'closed_reason' => 'route_changed']);
-            Vehicle::query()->update(['route_pos_m' => null]);
+            Vehicle::query()->update(['route_pos_m' => null, 'line' => null, 'anchor_lat' => null, 'anchor_lng' => null]);
         });
         $service->forgetRoute();
 
-        return redirect()->route('admin.route')->with('status', 'Route imported: ' . count($points) . ' points.');
+        return redirect()->route('admin.route')->with('status', 'Route imported: line ' . implode(' and ', array_keys($lines)) . '.');
     }
+//12102026 end pat
 
     private function parseRoute(string $raw): array
     {
@@ -192,7 +202,12 @@ class AdminController extends Controller
     {
         $done = StopLog::whereNotNull('ended_at');
         $total = (clone $done)->count();
+//12102026 start pat (Z rule)
+        // Only pickup stops outside terminals count (null type = old manual stop).
+        $done->where('in_terminal', false)->where(fn ($q) => $q->whereNull('type')->orWhere('type', 'pickup'));
+        $total = (clone $done)->count();
         $z = (clone $done)->where('is_zero_demand', true)->count();                // Z
+//12102026 end pat
         $meanLogged = (clone $done)->avg('duration_s');
         $tBar = Setting::val('avg_stop_seconds');                                    // representative average from observation
 

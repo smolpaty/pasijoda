@@ -14,6 +14,26 @@
     demand_ahead: 'There is a waiting passenger ahead and there is room on board.',
   };
 
+//12102026 start pat (auto stops)
+  const cfg = window.PS_PAGE || {};
+  let trail = [], halt = null;
+  // Stopped = moved less than the stop speed allows over the minimum time. Start is back-dated.
+  function detect(p) {
+    const now = Date.now(), win = cfg.stopMinS * 1000, reach = cfg.stopSpeed / 3.6 * cfg.stopMinS;
+    const far = (a) => L.latLng(a.lat, a.lng).distanceTo(p) > reach;
+    if (halt) {
+      if (!far(halt)) return;
+      PS.sendOrQueue('stop-' + halt.t, 'POST', '/api/driver/stop/auto', { lat: halt.lat, lng: halt.lng,
+        started_at: new Date(halt.t).toISOString(), ended_at: new Date(now).toISOString() }).catch((e) => say(e.message, 'warn'));
+      halt = null; trail = [];
+      $('stop-info').textContent = 'Last stop recorded.';
+      return;
+    }
+    trail.push({ lat: p.lat, lng: p.lng, t: now });
+    while (trail.length > 1 && now - trail[1].t >= win) trail.shift();
+    if (now - trail[0].t >= win && trail.every((a) => !far(a))) { halt = trail[0]; $('stop-info').textContent = 'Stopped. Recording...'; }
+  }
+//12102026 end pat
   const setNet = (ok) => { const n = $('net'); n.textContent = ok ? 'Online' : 'Offline'; n.className = 'badge ' + (ok ? 'ok' : 'warn'); };
   const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) { /* not available */ } };
   const clock = (sec) => String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
@@ -79,12 +99,6 @@
     buildQuick(capacity);
 
     clockOffset = s.server_time ? Date.parse(s.server_time) - Date.now() : 0;
-    const stopping = !!s.open_stop;
-    $('btn-stop-start').hidden = stopping;
-    $('btn-stop-end').hidden = !stopping;
-    $('stop-info').textContent = stopping ? (s.open_stop.is_zero_demand ? 'Stop in progress (no waiting passenger was recorded here).' : 'Stop in progress.') : '';
-    setStopTimer(s.open_stop);
-
     if (hasPos) {
       const ll = [s.vehicle.lat, s.vehicle.lng];
       if (!jeepMarker) jeepMarker = L.marker(ll, { icon: PS.icon('\ud83d\ude90', 'jeep') }).addTo(map); else jeepMarker.setLatLng(ll);
@@ -94,6 +108,11 @@
       const showDist = r.distance_m != null && !stale && !gpsOff;
       PS.setDistLabel(jeepMarker, showDist ? PS.fmtDist(r.distance_m) : null, showDist && r.distance_m <= 100);
     }
+//12102026 start pat (passenger list)
+    $('line-name').textContent = s.vehicle.line_name || '';
+    const ahead = s.waiting.filter((w) => w.ahead);
+    $('wait-list').innerHTML = ahead.length ? ahead.map((w) => '<li>' + PS.fmtDist(w.distance_m) + '</li>').join('') : '<li class="muted">None</li>';
+//12102026 end pat
     waitLayer.clearLayers();
     s.waiting.forEach((w) => {
       L.marker([w.lat, w.lng], { icon: PS.icon('\u270b', w.ahead ? 'wait' : 'behind') })
@@ -145,6 +164,7 @@
     // Marker clustering merges close pins on the map. Display only: counts and the recommendation use the stored data.
     waitLayer = (L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: 40 }) : L.layerGroup()).addTo(map);
     PS.startGps((p) => {
+      detect(p);
       $('gps').textContent = 'GPS \u00b1' + Math.round(p.accuracy) + ' m'; $('gps').className = 'badge ok';
       if (gpsOff) { gpsOff = false; if (lastState) render(lastState); }
     }, () => {
@@ -153,6 +173,9 @@
       if (!gpsOff) { gpsOff = true; if (lastState) render(lastState); }
     });
     keepAwake();
+//12102026 start pat (auto stops)
+    setInterval(() => { if (PS.pos) detect(PS.pos); }, 1000); // a still phone may send no new fix
+//12102026 end pat
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
 
     $('btn-plus').addEventListener('click', async () => {
@@ -165,16 +188,6 @@
       if (onBoard <= 0) { say('There are already 0 passengers on board.', 'warn'); return; }
       if (await post('/api/driver/on-board', { delta: -1 })) refresh();
     });
-    $('btn-stop-start').addEventListener('click', async () => { buzz(); if (await post('/api/driver/stop/start', {}, 'Stop started.')) refresh(); });
-    $('btn-stop-end').addEventListener('click', async () => {
-      buzz();
-      const r = await post('/api/driver/stop/end', {});
-      if (r) {
-        say('Stop ended after ' + clock(r.duration_s || 0) + (r.picked_up ? '. Picked up: ' + r.picked_up + ' waiting passenger(s).' : '.'), 'ok');
-        refresh();
-      }
-    });
-
     tick();
   });
 })();

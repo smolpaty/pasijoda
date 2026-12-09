@@ -50,6 +50,20 @@ class DriverApiController extends Controller
         return response()->json(['ok' => true, 'on_board' => $v->on_board, 'c_rem' => $v->remaining()]);
     }
 
+//12102026 start pat (auto stops)
+    public function stopAuto(Request $request, \App\Services\StopService $stops)
+    {
+        $d = $request->validate([
+            'lat' => 'required|numeric|between:-90,90', 'lng' => 'required|numeric|between:-180,180',
+            'started_at' => 'required|date', 'ended_at' => 'required|date|after:started_at',
+        ]);
+        $tz = config('app.timezone');
+        $stop = $stops->record($this->vehicle($request), $request->user()->id, (float) $d['lat'], (float) $d['lng'],
+            \Carbon\Carbon::parse($d['started_at'])->setTimezone($tz), \Carbon\Carbon::parse($d['ended_at'])->setTimezone($tz));
+        return response()->json(['ok' => true, 'id' => $stop->id]);
+    }
+//12102026 end pat
+
     public function stopStart(Request $request)
     {
         try {

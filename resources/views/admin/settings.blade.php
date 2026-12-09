@@ -17,6 +17,15 @@
             'assumed_speed_kmh' => ['Assumed jeepney speed (km/h)', 'Only used to show the error bound (equation 5) to passengers.'],
             'stale_after_s' => ['Old position after (s)', 'A jeepney position older than this is labelled as old.'],
             'guest_retention_days' => ['Keep finished indications (days)', 'Finished indications older than this are deleted by the daily cleanup.'],
+        //12102026 start pat (lines)
+            'new_spot_m' => ['New-spot distance (m)', 'A waiting passenger farther than this from the pin is asked to move it.'],
+            'stop_speed_kmh' => ['Stop speed (km/h)', 'Slower than this counts as stopped.'],
+            'stop_min_s' => ['Minimum stop (s)', 'Shorter pauses are ignored.'],
+            'terminal_zone_m' => ['Terminal zone (m)', 'Stops this close to a line end never count toward Z.'],
+            'manual_add_window_s' => ['Late +1 window (s)', 'A +1 this soon after a stop belongs to it.'],
+            'max_accuracy_m' => ['Poorest GPS accepted (m)', 'Applies to waiting passengers.'],
+            'direction_min_move_m' => ['Direction movement (m)', 'The jeepney must move this far before its direction is re-checked.'],
+        //12102026 end pat
         ];
     @endphp
 

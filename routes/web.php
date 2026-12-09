@@ -47,6 +47,9 @@ Route::prefix('api')->name('api.')->group(function () {
         Route::post('/on-board', [DriverApiController::class, 'onBoard'])->name('onboard');
         Route::post('/stop/start', [DriverApiController::class, 'stopStart'])->name('stop.start');
         Route::post('/stop/end', [DriverApiController::class, 'stopEnd'])->name('stop.end');
+        //12102026 start pat (auto stops)
+        Route::post('/stop/auto', [DriverApiController::class, 'stopAuto'])->name('stop.auto');
+        //12102026 end pat
     });
 });
 

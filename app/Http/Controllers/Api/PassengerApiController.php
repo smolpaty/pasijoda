@@ -37,7 +37,10 @@ class PassengerApiController extends Controller
         [$user, $guest] = $this->owner($request);
         $lat = $request->filled('lat') ? (float) $request->query('lat') : null;
         $lng = $request->filled('lng') ? (float) $request->query('lng') : null;
-        return response()->json($this->service->passengerState($user, $guest, $lat, $lng));
+        //12102026 start pat (lines)
+        $line = $request->filled('line') ? (int) $request->query('line') : null;
+        return response()->json($this->service->passengerState($user, $guest, $lat, $lng, $line));
+//12102026 end pat
     }
 
     /** Waiting indication: create, or refresh the heartbeat/position. */
@@ -49,16 +52,23 @@ class PassengerApiController extends Controller
             'lng' => 'required|numeric|between:-180,180',
             'accuracy' => 'nullable|numeric|min:0',
             'client_time' => 'nullable|date',
+//12102026 start pat (lines)
+            'line' => 'nullable|integer|in:1,2',
+            'move' => 'nullable|boolean',
+//12102026 end pat
         ]);
 
         try {
             $ind = $this->service->setWaiting($user, $guest, (float) $data['lat'], (float) $data['lng'],
-                isset($data['accuracy']) ? (float) $data['accuracy'] : null, $data['client_time'] ?? null);
+                isset($data['accuracy']) ? (float) $data['accuracy'] : null, $data['client_time'] ?? null,
+//12102026 start pat (lines)
+                isset($data['line']) ? (int) $data['line'] : null, (bool) ($data['move'] ?? false));
+//12102026 end pat
         } catch (OffRouteException $e) {
             return response()->json(['message' => $e->getMessage(), 'code' => 'off_route'], 422);
         }
 
-        return response()->json(['ok' => true, 'id' => $ind->id, 'route_pos_m' => $ind->route_pos_m]);
+        return response()->json(['ok' => true, 'id' => $ind->id, 'route_pos_m' => $ind->route_pos_m, 'needs_move' => $ind->needsMove]);
     }
 
     public function destroy(Request $request)

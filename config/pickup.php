@@ -45,6 +45,28 @@ return [
     // Normally stored in the settings table; unlock with pickup:unlock-settings.
     'settings_locked' => 0,
 
+    //12102026 start pat (lines)
+    // A new spot farther than this (m) from the pin asks the passenger to move it.
+    'new_spot_m' => 30,
+
+    // Movement (m) needed before the jeepney's direction is re-checked.
+    'direction_min_move_m' => 20,
+
+//12102026 start pat (auto stops)
+    // Stop detection: slower than this speed for at least this long.
+    'stop_speed_kmh' => 5,
+    'stop_min_s' => 5,
+    'terminal_zone_m' => 50,
+    // A +1 entered within this time after a stop counts for that stop.
+    'manual_add_window_s' => 90,
+    // Passenger fixes less accurate than this (m) are ignored.
+    'max_accuracy_m' => 50,
+//12102026 end pat
+
+    // Display labels of the two one-way lines.
+    'line_names' => [1 => 'Terminal 1 to Terminal 2', 2 => 'Terminal 2 to Terminal 1'],
+    //12102026 end pat
+
     // SUS benchmark (Hyzy et al., 2022).
     'sus_benchmark' => 68,
 

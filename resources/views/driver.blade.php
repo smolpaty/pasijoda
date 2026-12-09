@@ -41,6 +41,14 @@
                     <div class="card stat" id="stat-free"><div class="n" id="crem">0</div><div class="muted">Free seats</div></div>
                 </div>
 
+{{--12102026 start pat (passenger list)--}}
+                <div class="card">
+                    <h3 style="margin-bottom:4px">Waiting ahead</h3>
+                    <div id="line-name" class="muted"></div>
+                    <ol id="wait-list" style="max-height:9em;overflow-y:auto;margin:4px 0"></ol>
+                </div>
+{{--12102026 end pat--}}
+
                 <div class="card">
                     <h3 style="margin-bottom:4px">Passengers on board</h3>
                     <p class="muted" style="margin-top:0">You enter this number. Capacity: <span id="capacity">{{ $vehicle->capacity }}</span></p>
@@ -54,11 +62,10 @@
 
                 <div class="card">
                     <h3 style="margin-bottom:4px">Pickup stop</h3>
-                    <p class="muted" style="margin-top:0">Tap when you stop to pick up, and again when you leave. Stops are logged for the study.</p>
-                    <button id="btn-stop-start" class="btn amber big xl" type="button">Start stop</button>
-                    <button id="btn-stop-end" class="btn red big xl" type="button" hidden>End stop</button>
-                    <div id="stop-timer" class="stop-timer" aria-live="off"></div>
+{{--12102026 start pat (auto stops)--}}
+                    <p class="muted" style="margin-top:0">Stops are detected automatically. Keep this screen open.</p>
                     <div id="stop-info" class="muted"></div>
+{{--12102026 end pat--}}
                 </div>
 
                 <div id="msg" class="msg" role="status" aria-live="polite"></div>
@@ -71,7 +78,7 @@
 @push('scripts')
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-    <script>window.PS_PAGE = { syncInterval: {{ (int) $syncInterval }} };</script>
+    <script>window.PS_PAGE = { syncInterval: {{ (int) $syncInterval }}, stopSpeed: {{ \App\Models\Setting::val('stop_speed_kmh') }}, stopMinS: {{ \App\Models\Setting::val('stop_min_s') }} };</script>
     <script src="{{ asset('js/driver.js') }}"></script>
 @endpush
 @endif

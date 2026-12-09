@@ -3,6 +3,9 @@
 namespace App\Services;
 
 use App\Exceptions\OffRouteException;
+//12102026 start pat (route lines)
+use App\Models\RoutePoint;
+//12102026 end pat
 use App\Models\Setting;
 use App\Models\StopLog;
 use App\Models\User;
@@ -16,17 +19,22 @@ use Illuminate\Support\Facades\DB;
  */
 class PickupService
 {
-    private ?RouteService $route = null;
+//12102026 start pat (route lines)
+    /** @var array<int, RouteService>|null */
+    private ?array $routes = null;
 
-    public function route(): RouteService
+    /** @return array<int, RouteService> loaded lines, keyed by line number */
+    public function routes(): array
     {
-        return $this->route ??= RouteService::fromDatabase();
+        return $this->routes ??= RoutePoint::orderBy('line')->orderBy('seq')->get(['line', 'lat', 'lng'])
+            ->groupBy('line')->map(fn ($pts) => new RouteService($pts->toArray()))->all();
     }
 
     public function forgetRoute(): void
     {
-        $this->route = null;
+        $this->routes = null;
     }
+//12102026 end pat
 
     public function tau(): float
     {
@@ -43,28 +51,49 @@ class PickupService
         return $user ? $q->where('user_id', $user->id) : $q->where('guest_token', $guest);
     }
 
+//12102026 start pat (lines, new spot)
     /**
      * Create or refresh the passenger's single active waiting indication.
-     * One passenger = one active indication (no duplicates).
+     * A new spot farther than new_spot_m replaces the pin only when $move is true.
      *
      * @throws OffRouteException
      */
-    public function setWaiting(?User $user, ?string $guest, float $lat, float $lng, ?float $acc, ?string $clientTime): WaitingIndication
+    public function setWaiting(?User $user, ?string $guest, float $lat, float $lng, ?float $acc, ?string $clientTime,
+        ?int $line = null, bool $move = false): WaitingIndication
     {
-        $match = $this->route()->position($lat, $lng, $this->tau());
-        if (!$match) {
-            throw new OffRouteException('Your position is not on the established route.');
+        $ind = $this->ownerQuery($user, $guest, false)->first() ?? new WaitingIndication();
+        $live = $ind->exists && $this->ownerQuery($user, $guest)->exists();
+        $line ??= $live ? $ind->line : null;
+
+        if ($live && $line === $ind->line) {
+            $shift = GeoService::haversine($ind->lat, $ind->lng, $lat, $lng);
+            if ($shift <= Setting::val('new_spot_m') || !$move) {
+                $ind->fill(['last_seen_at' => now()])->save();
+                $ind->needsMove = $shift > Setting::val('new_spot_m');
+                return $ind;
+            }
         }
 
-        $ind = $this->ownerQuery($user, $guest, false)->first() ?? new WaitingIndication();
+        $matches = LineService::matches($this->routes(), $lat, $lng, $this->tau());
+        if ($line === null && count($matches) === 1) {
+            $line = array_key_first($matches);
+        }
+        if (!$matches || ($line !== null && !isset($matches[$line]))) {
+            throw new OffRouteException('Your position is not on the route for that direction.');
+        }
+        if ($line === null) {
+            throw new OffRouteException('Choose your direction first.');
+        }
+
         $ind->fill([
             'user_id' => $user?->id,
             'guest_token' => $user ? null : $guest,
             'lat' => $lat,
             'lng' => $lng,
             'accuracy_m' => $acc,
-            'route_pos_m' => $match['s'],
-            'off_route_m' => $match['delta'],
+            'route_pos_m' => $matches[$line]['s'],
+            'line' => $line,
+            'off_route_m' => $matches[$line]['delta'],
             'status' => WaitingIndication::ACTIVE,
             'client_time' => $clientTime ? Carbon::parse($clientTime) : null,
             'last_seen_at' => now(),
@@ -74,6 +103,7 @@ class PickupService
 
         return $ind;
     }
+//12102026 end pat
 
     public function cancelWaiting(?User $user, ?string $guest): bool
     {
@@ -87,19 +117,27 @@ class PickupService
         return $this->ownerQuery($user, $guest)->first();
     }
 
+//12102026 start pat (lines)
     /** What a waiting passenger sees: jeepney distance display (equations 3, 4, 5). */
-    public function passengerState(?User $user, ?string $guest, ?float $lat, ?float $lng): array
+    public function passengerState(?User $user, ?string $guest, ?float $lat, ?float $lng, ?int $line = null): array
     {
-        $route = $this->route();
+        $routes = $this->routes();
         $mine = $this->myIndication($user, $guest);
+        $matches = ($lat !== null && $lng !== null) ? LineService::matches($routes, $lat, $lng, $this->tau()) : [];
+        $suggested = count($matches) === 1 ? array_key_first($matches) : null;
+        $line = $mine?->line ?? $line ?? $suggested;
 
         $reference = null;
         if ($mine) {
             $reference = ['s' => $mine->route_pos_m, 'source' => 'waiting'];
-        } elseif ($lat !== null && $lng !== null && !$route->isEmpty()) {
-            $m = $route->position($lat, $lng, $this->tau());
-            $reference = $m ? ['s' => $m['s'], 'source' => 'current'] : ['s' => null, 'source' => 'off_route'];
+        } elseif ($lat !== null && $lng !== null && $routes) {
+            if (!$matches || ($line !== null && !isset($matches[$line]))) {
+                $reference = ['s' => null, 'source' => 'off_route'];
+            } else {
+                $reference = $line !== null ? ['s' => $matches[$line]['s'], 'source' => 'current'] : ['s' => null, 'source' => 'choose'];
+            }
         }
+//12102026 end pat
 
         $speed = DisplayErrorService::kmhToMs(Setting::val('assumed_speed_kmh'));
         $stale = Setting::val('stale_after_s');
@@ -110,9 +148,12 @@ class PickupService
             if ($age > 900) {
                 continue; // not reporting any more
             }
-            $d = ($reference && $reference['s'] !== null)
+//12102026 start pat (same line)
+            $other = $line !== null && $v->line !== $line;
+            $d = (!$other && $reference && $reference['s'] !== null)
                 ? RouteService::distanceAhead($v->route_pos_m, $reference['s'])   // equation 4
                 : null;
+//12102026 end pat
             $vehicles[] = [
                 'id' => $v->id,
                 'plate' => $v->plate,
@@ -120,7 +161,10 @@ class PickupService
                 'lng' => $v->lng,
                 'route_pos_m' => $v->route_pos_m,
                 'distance_m' => $d,
-                'passed' => $reference && $reference['s'] !== null && $d === null,
+//12102026 start pat (same line)
+                'passed' => !$other && $reference && $reference['s'] !== null && $d === null,
+                'other_direction' => $other,
+//12102026 end pat
                 'age_s' => $age,
                 'error_bound_m' => round(DisplayErrorService::bound($v->accuracy_m ?? 5, $speed, $age), 1), // equation 5
                 'stale' => $age > $stale,
@@ -130,10 +174,14 @@ class PickupService
         usort($vehicles, fn ($a, $b) => ($a['distance_m'] ?? INF) <=> ($b['distance_m'] ?? INF));
 
         return [
-            'route_loaded' => !$route->isEmpty(),
+//12102026 start pat (lines)
+            'route_loaded' => (bool) $routes,
+            'suggested_line' => $suggested,
+            'new_spot_m' => Setting::val('new_spot_m'),
+//12102026 end pat
             'waiting' => $mine ? [
                 'id' => $mine->id, 'lat' => $mine->lat, 'lng' => $mine->lng,
-                'route_pos_m' => $mine->route_pos_m, 'since' => $mine->created_at?->toIso8601String(),
+                'route_pos_m' => $mine->route_pos_m, 'line' => $mine->line, 'since' => $mine->created_at?->toIso8601String(),
             ] : null,
             'reference' => $reference,
             'vehicles' => $vehicles,
@@ -146,30 +194,39 @@ class PickupService
     // Driver side
     // ------------------------------------------------------------------
 
+//12102026 start pat (direction)
     public function updateVehiclePosition(Vehicle $v, float $lat, float $lng, ?float $acc): array
     {
-        $match = $this->route()->position($lat, $lng, $this->tau());
+        $moved = $v->anchor_lat === null
+            || GeoService::haversine($v->anchor_lat, $v->anchor_lng, $lat, $lng) >= Setting::val('direction_min_move_m');
+        $from = ($moved && $v->anchor_lat !== null) ? [$v->anchor_lat, $v->anchor_lng] : null;
+
+        $line = LineService::forVehicle($this->routes(), $lat, $lng, $this->tau(), $from, $v->line);
+        $match = $line !== null ? $this->routes()[$line]->position($lat, $lng) : null;
+
         $v->fill([
             'lat' => $lat, 'lng' => $lng, 'accuracy_m' => $acc,
             'route_pos_m' => $match['s'] ?? null,   // null = off the route
+            'line' => $line ?? $v->line,
             'position_at' => now(),
-        ])->save();
+        ] + ($moved ? ['anchor_lat' => $lat, 'anchor_lng' => $lng] : []))->save();
 
-        return ['on_route' => (bool) $match, 'route_pos_m' => $match['s'] ?? null];
+        return ['on_route' => (bool) $match, 'route_pos_m' => $match['s'] ?? null, 'line' => $v->line];
     }
 
-    /** Active indications as plain arrays (s = route position). */
-    public function activeIndications(): array
+    /** Active indications on one line as plain arrays (s = route position). */
+    public function activeIndications(?int $line): array
     {
-        return WaitingIndication::active()->get()->map(fn ($w) => [
+        return WaitingIndication::active()->where('line', $line ?? 0)->get()->map(fn ($w) => [
             'id' => $w->id, 's' => $w->route_pos_m, 'lat' => $w->lat, 'lng' => $w->lng,
         ])->all();
     }
+//12102026 end pat
 
     /** What the driver sees: passenger-demand view + stop recommendation (equations 4, 6, 7). */
     public function driverState(Vehicle $v): array
     {
-        $all = $this->activeIndications();
+        $all = $this->activeIndications($v->line);
         $lookahead = Setting::val('lookahead_m');
         $sJ = $v->route_pos_m;
         $age = $v->position_at ? now()->diffInSeconds($v->position_at) : null;
@@ -180,6 +237,11 @@ class PickupService
             $waiting[] = ['id' => $w['id'], 'lat' => $w['lat'], 'lng' => $w['lng'], 'route_pos_m' => $w['s'],
                 'ahead' => $d !== null, 'distance_m' => $d !== null ? round($d, 1) : null];
         }
+
+//12102026 start pat (list order)
+        // Ahead first, nearest first along the line.
+        usort($waiting, fn ($a, $b) => ($a['distance_m'] ?? INF) <=> ($b['distance_m'] ?? INF));
+//12102026 end pat
 
         $rec = null;
         $target = null;
@@ -201,7 +263,10 @@ class PickupService
             'vehicle' => [
                 'id' => $v->id, 'plate' => $v->plate, 'capacity' => $v->capacity, 'on_board' => $v->on_board,
                 'c_rem' => $v->remaining(), 'lat' => $v->lat, 'lng' => $v->lng,
+//12102026 start pat (lines)
                 'route_pos_m' => $sJ, 'age_s' => $age,
+                'line_name' => config('pickup.line_names.' . $v->line),
+//12102026 end pat
             ],
             'waiting' => $waiting,
             'n_route' => count($all),                                  // waiting passengers along the route
@@ -217,8 +282,19 @@ class PickupService
 
     public function setOnBoard(Vehicle $v, int $count): Vehicle
     {
+//12102026 start pat (boarding events)
+        $old = $v->on_board;
         $v->on_board = max(0, min($v->capacity, $count));
         $v->save();
+        if ($v->on_board !== $old) {
+            DB::table('onboard_events')->insert(['vehicle_id' => $v->id, 'delta' => $v->on_board - $old, 'created_at' => now()]);
+            $last = StopLog::where('vehicle_id', $v->id)->whereNotNull('type')
+                ->where('ended_at', '>=', now()->subSeconds((int) Setting::val('manual_add_window_s')))->latest('started_at')->first();
+            if ($last) {
+                app(StopService::class)->classify($last);
+            }
+        }
+//12102026 end pat
         return $v;
     }
 
@@ -236,7 +312,7 @@ class PickupService
             throw new OffRouteException('The jeepney position is not on the established route.');
         }
 
-        $near = $this->indicationsNear($v->route_pos_m);
+        $near = $this->indicationsNear($v->route_pos_m, $v->line);
         return StopLog::create([
             'vehicle_id' => $v->id,
             'driver_id' => $driver?->id,
@@ -257,7 +333,7 @@ class PickupService
         }
 
         return DB::transaction(function () use ($v, $stop) {
-            $near = $this->indicationsNear($v->route_pos_m ?? $stop->route_pos_m);
+            $near = $this->indicationsNear($v->route_pos_m ?? $stop->route_pos_m, $v->line);
             foreach ($near as $w) {
                 $w->update(['status' => WaitingIndication::PICKED_UP, 'vehicle_id' => $v->id,
                     'closed_at' => now(), 'closed_reason' => 'picked_up']);
@@ -271,11 +347,14 @@ class PickupService
         });
     }
 
-    private function indicationsNear(float $s)
+    private function indicationsNear(float $s, ?int $line)
     {
         // Active now (refreshed within the activity window) and within the distance threshold of the stop.
         $m = Setting::val('distance_threshold_m');
+//12102026 start pat (same line)
         return WaitingIndication::active()
+            ->where('line', $line ?? 0)
+//12102026 end pat
             ->whereBetween('route_pos_m', [$s - $m, $s + $m])
             ->get();
     }

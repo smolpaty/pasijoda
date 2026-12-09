@@ -121,4 +121,29 @@ class EquationsTest extends TestCase
         $this->assertSame('at', SusService::label(68, 68));
         $this->assertSame('above', SusService::label(69, 68));
     }
+
+    //12102026 start pat (direction)
+    public function test_direction_follows_movement_on_a_shared_road(): void
+    {
+        $out = $this->route();
+        $routes = [1 => $out, 2 => new RouteService(array_reverse($out->points()))];
+        $a = $out->points()[1];
+        $b = $out->points()[2];
+
+        $north = \App\Services\LineService::forVehicle($routes, $b['lat'], $b['lng'], 30, [$a['lat'], $a['lng']], 2);
+        $south = \App\Services\LineService::forVehicle($routes, $a['lat'], $a['lng'], 30, [$b['lat'], $b['lng']], 1);
+
+        $this->assertSame(1, $north);
+        $this->assertSame(2, $south);
+    }
+    //12102026 end pat
+
+    //12102026 start pat (auto stops)
+    public function test_stop_type_from_boarding_events(): void
+    {
+        $this->assertSame('pickup', \App\Services\StopService::type([-2, 1]));
+        $this->assertSame('dropoff', \App\Services\StopService::type([-1]));
+        $this->assertSame('none', \App\Services\StopService::type([]));
+    }
+    //12102026 end pat
 }

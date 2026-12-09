@@ -7,8 +7,8 @@
     <h2>Pickup stop logs</h2>
 
     <div class="grid stats">
-        <div class="card stat"><div class="n">{{ $total }}</div><div class="muted">Completed stops</div></div>
-        <div class="card stat"><div class="n">{{ $z }}</div><div class="muted">Zero demand stops (Z)</div></div>
+        <div class="card stat"><div class="n">{{ $total }}</div><div class="muted">Pickup stops</div></div>
+        <div class="card stat"><div class="n">{{ $z }}</div><div class="muted">Zero demand stops (Z){{ $total ? ', ' . round($z / $total * 100, 1) . '%' : '' }}</div></div>
         <div class="card stat"><div class="n">{{ $tBar }} s</div><div class="muted">Representative average stop (t&#772;), from Settings</div></div>
         <div class="card stat"><div class="n">{{ number_format($staObserved / 60, 1) }} min</div><div class="muted">Stop time avoided = Z &times; t&#772;</div></div>
     </div>
@@ -26,7 +26,7 @@
 
     <div class="card scroll">
         <table>
-            <thead><tr><th>#</th><th>Jeepney</th><th>Driver</th><th>Started</th><th>Duration (s)</th><th>Route position (m)</th><th>Waiting at stop</th><th>Zero demand</th><th>Picked up</th></tr></thead>
+            <thead><tr><th>#</th><th>Jeepney</th><th>Driver</th><th>Started</th><th>Duration (s)</th><th>Route position (m)</th><th>Waiting at stop</th><th>Zero demand</th><th>Picked up</th><th>Type</th></tr></thead>
             <tbody>
             @forelse ($logs as $l)
                 <tr>
@@ -39,9 +39,10 @@
                     <td>{{ $l->active_at_start }}</td>
                     <td>{{ $l->is_zero_demand ? 'Yes' : 'No' }}</td>
                     <td>{{ $l->picked_up_count }}</td>
+                    <td>{{ $l->type ?? 'manual' }}{{ $l->in_terminal ? ' (terminal)' : '' }}</td>
                 </tr>
             @empty
-                <tr><td colspan="9" class="muted">No stops logged yet.</td></tr>
+                <tr><td colspan="10" class="muted">No stops logged yet.</td></tr>
             @endforelse
             </tbody>
         </table>

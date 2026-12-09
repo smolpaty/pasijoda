@@ -5,6 +5,16 @@
   let map, meMarker, meCircle, waitMarker, vehMarkers = {};
   let waiting = false, lastState = null, lastOk = null, timer = null;
 
+//12102026 start pat (direction, new spot)
+  let keptAt = null, newSpotM = 0;
+  const lineVal = () => Number($('line').value) || null;
+  const body = (p, extra) => Object.assign({ lat: p.lat, lng: p.lng, accuracy: p.accuracy, line: lineVal(), client_time: new Date().toISOString() }, extra);
+  function askMove(r) {
+    const need = !!(r.data && r.data.needs_move);
+    // After "Keep it", ask again only once the passenger has moved on from that spot.
+    $('move-box').hidden = !need || !!(keptAt && L.latLng(keptAt).distanceTo(PS.pos) <= newSpotM);
+  }
+//12102026 end pat
   const setMsg = (t, kind) => { const m = $('msg'); m.textContent = t || ''; m.className = 'msg ' + (kind || ''); };
   const setNet = (ok) => { const n = $('net'); n.textContent = ok ? 'Online' : 'Offline'; n.className = 'badge ' + (ok ? 'ok' : 'warn'); };
   const queued = () => { const q = PS.queueSize(); $('queued').textContent = q ? q + ' update(s) waiting to be sent' : ''; };
@@ -26,6 +36,14 @@
       ? (s.waiting ? 'You are marked as waiting. The jeepney driver can see you.' : 'Your waiting status is saved on your phone and will be sent when you are online.')
       : 'Tap the button when you are waiting for a PASIJODA jeepney.';
 
+//12102026 start pat (direction)
+    newSpotM = s.new_spot_m;
+    if (s.waiting) $('line').value = s.waiting.line;
+    else if (!$('line').value && s.suggested_line) $('line').value = s.suggested_line;
+    $('line').disabled = waiting;
+    if (!waiting) $('move-box').hidden = true;
+//12102026 end pat
+
     if (!s.route_loaded) setMsg('The route has not been set up yet. Please ask the admin.', 'warn');
 
     if (waitMarker) { map.removeLayer(waitMarker); waitMarker = null; }
@@ -36,7 +54,8 @@
     if (!s.vehicles.length) ul.innerHTML = '<li class="muted">No jeepney is reporting its position right now.</li>';
     s.vehicles.forEach((v) => {
       let main;
-      if (!ref || ref.s == null) main = ref && ref.source === 'off_route' ? 'You are not on the route' : 'Allow location to see the distance';
+      if (v.other_direction) main = 'Going the other direction';
+      else if (!ref || ref.s == null) main = ref && ref.source === 'off_route' ? 'You are not on the route' : ref && ref.source === 'choose' ? 'Choose your direction to see the distance' : 'Allow location to see the distance';
       else if (v.passed) main = 'Already passed your location';
       else main = 'About ' + PS.fmtDist(v.distance_m) + ' away (may be off by up to ' + PS.fmtDist(v.error_bound_m) + ')';
       const li = document.createElement('li');
@@ -50,7 +69,7 @@
         if (!vehMarkers[v.id]) vehMarkers[v.id] = L.marker([v.lat, v.lng], { icon: PS.icon('\ud83d\ude90', 'jeep') }).addTo(map);
         else vehMarkers[v.id].setLatLng([v.lat, v.lng]);
         // meter label above the jeepney: how far it is from the passenger
-        const showDist = ref && ref.s != null && !v.passed && v.distance_m != null;
+        const showDist = ref && ref.s != null && !v.passed && !v.other_direction && v.distance_m != null;
         PS.setDistLabel(vehMarkers[v.id], showDist ? PS.fmtDist(v.distance_m) : null, showDist && v.distance_m <= 100);
       }
     });
@@ -60,7 +79,9 @@
   async function tick() {
     clearTimeout(timer);
     try {
-      const q = PS.pos ? '?lat=' + PS.pos.lat + '&lng=' + PS.pos.lng : '';
+//12102026 start pat (direction)
+      const q = PS.pos ? '?lat=' + PS.pos.lat + '&lng=' + PS.pos.lng + '&line=' + (lineVal() || '') : '';
+//12102026 end pat
       const s = await PS.api('GET', '/api/passenger/state' + q);
       lastOk = Date.now(); setNet(true); render(s);
       localStorage.setItem('ps_pstate', JSON.stringify(s));
@@ -70,9 +91,13 @@
       if (!lastState) { try { const c = JSON.parse(localStorage.getItem('ps_pstate')); if (c) render(c); } catch (x) { /* none */ } }
       if (lastOk) $('updated').textContent = 'Last update ' + PS.fmtAge((Date.now() - lastOk) / 1000);
     }
-    if (waiting && PS.pos) {
+//12102026 start pat (reliability)
+    if (waiting && PS.pos && PS.pos.accuracy <= window.PS_PAGE.maxAcc) {
+//12102026 end pat
       try {
-        await PS.sendOrQueue('waiting', 'POST', '/api/waiting', { lat: PS.pos.lat, lng: PS.pos.lng, accuracy: PS.pos.accuracy, client_time: new Date().toISOString() });
+//12102026 start pat (new spot)
+        askMove(await PS.sendOrQueue('waiting', 'POST', '/api/waiting', body(PS.pos)));
+//12102026 end pat
       } catch (e) { if (e.data && e.data.code === 'off_route') { waiting = false; setMsg(e.message, 'warn'); } }
     }
     queued();
@@ -80,16 +105,19 @@
   }
 
   async function startWaiting() {
+//12102026 start pat (direction)
+    if (!lineVal()) { setMsg('Choose your direction first.', 'warn'); return; }
+//12102026 end pat
     setMsg('Getting your position...');
     try {
       const p = await PS.getFreshPosition();
-      const r = await PS.sendOrQueue('waiting', 'POST', '/api/waiting', { lat: p.lat, lng: p.lng, accuracy: p.accuracy, client_time: new Date().toISOString() });
+      const r = await PS.sendOrQueue('waiting', 'POST', '/api/waiting', body(p));
       waiting = true;
       setMsg(r.sent ? 'You are marked as waiting.' : 'No connection. Your waiting status will be sent when you are online.', r.sent ? 'ok' : 'warn');
       $('btn-wait').hidden = true; $('btn-cancel').hidden = false;
       tick();
     } catch (e) {
-      setMsg(e.data && e.data.code === 'off_route' ? 'You are not on the established route, so you cannot be marked as waiting here.' : e.message, 'warn');
+      setMsg(e.message, 'warn');
     }
   }
 
@@ -108,6 +136,20 @@
     PS.startGps(onPos, (e) => { $('gps').textContent = 'No GPS'; setMsg(e.message || 'Location is not available. Please allow location access.', 'warn'); });
     $('btn-wait').addEventListener('click', startWaiting);
     $('btn-cancel').addEventListener('click', cancelWaiting);
+//12102026 start pat (new spot)
+    $('btn-keep').addEventListener('click', () => { keptAt = PS.pos; $('move-box').hidden = true; });
+    $('btn-move').addEventListener('click', async () => {
+      try {
+        await PS.sendOrQueue('waiting', 'POST', '/api/waiting', body(PS.pos, { move: true }));
+        keptAt = null; $('move-box').hidden = true; tick();
+      } catch (e) { setMsg(e.message, 'warn'); }
+    });
+//12102026 end pat
     tick();
+//12102026 start pat (reliability)
+    const awake = () => { if (document.visibilityState === 'visible' && navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); };
+    awake();
+    document.addEventListener('visibilitychange', awake);
+//12102026 end pat
   });
 })();

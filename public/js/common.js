@@ -118,9 +118,11 @@ PS.makeMap = function (elId, route) {
     maxZoom: 19, attribution: '&copy; OpenStreetMap contributors',
   }).addTo(map);
 
-  if (route && route.loaded && route.points.length > 1) {
-    const line = L.polyline(route.points, { color: '#1f3a5f', weight: 6, opacity: 0.85 }).addTo(map);
-    const bounds = line.getBounds().pad(0.05);
+//12102026 start pat (lines)
+  if (route && route.loaded && route.lines) {
+    route.lines.forEach((l) => L.polyline(l.points, { color: l.line === 2 ? '#c2410c' : '#1f3a5f', weight: 6, opacity: 0.7 }).addTo(map));
+    const bounds = L.latLngBounds(route.lines.flatMap((l) => l.points)).pad(0.05);
+//12102026 end pat
 
     const fit = () => {
       map.invalidateSize();

@@ -15,11 +15,19 @@ class WaitingIndication extends Model
         'user_id', 'guest_token', 'lat', 'lng', 'accuracy_m', 'route_pos_m',
         'off_route_m', 'status', 'vehicle_id', 'client_time', 'last_seen_at',
         'closed_at', 'closed_reason',
+//12102026 start pat (lines)
+        'line',
+//12102026 end pat
     ];
+
+//12102026 start pat (new spot)
+    /** Not stored: the phone reported a spot far from the pin and has not confirmed the move. */
+    public bool $needsMove = false;
+//12102026 end pat
 
     protected $casts = [
         'lat' => 'float', 'lng' => 'float', 'accuracy_m' => 'float',
-        'route_pos_m' => 'float', 'off_route_m' => 'float',
+        'route_pos_m' => 'float', 'off_route_m' => 'float', 'line' => 'integer',
         'client_time' => 'datetime', 'last_seen_at' => 'datetime', 'closed_at' => 'datetime',
     ];
 

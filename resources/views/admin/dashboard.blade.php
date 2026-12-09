@@ -14,10 +14,12 @@
 
     <div class="card">
         <h3>Established route</h3>
-        @if ($route->isEmpty())
+{{--12102026 start pat (lines)--}}
+        @forelse ($routes as $n => $route)
+            <p>{{ config('pickup.line_names.' . $n) }}: {{ count($route->points()) }} points, {{ number_format($route->length(), 0) }} m long.</p>
+        @empty
             <p>No route is loaded. <a href="{{ route('admin.route') }}">Import the route</a> before testing.</p>
-        @else
-            <p>{{ count($route->points()) }} points, {{ number_format($route->length(), 0) }} m long.</p>
-        @endif
+        @endforelse
+{{--12102026 end pat--}}
     </div>
 @endsection
