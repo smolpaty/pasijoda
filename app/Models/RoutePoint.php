@@ -8,5 +8,5 @@ class RoutePoint extends Model
 {
     protected $fillable = ['line', 'seq', 'lat', 'lng', 'cum_m'];
 
-    protected $casts = ['lat' => 'float', 'lng' => 'float', 'cum_m' => 'float'];
+    protected $casts = ['line' => 'integer', 'lat' => 'float', 'lng' => 'float', 'cum_m' => 'float'];
 }

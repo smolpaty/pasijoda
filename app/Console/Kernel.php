@@ -13,7 +13,7 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule): void
     {
         $schedule->command('pickup:expire')->everyMinute();
-        $schedule->command('pickup:purge')->daily();
+        $schedule->command('pickup:purge')->hourly();   // retention: tracks, old indications, old GPS trail
     }
 
     /**

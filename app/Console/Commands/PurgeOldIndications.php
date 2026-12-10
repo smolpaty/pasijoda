@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 class PurgeOldIndications extends Command
 {
     protected $signature = 'pickup:purge';
-    protected $description = 'Delete finished waiting indications older than the retention period';
+    protected $description = 'Retention cleanup: old finished indications, passenger tracks after the pickup is decided, old GPS trail';
 
     public function handle(PickupService $service): int
     {

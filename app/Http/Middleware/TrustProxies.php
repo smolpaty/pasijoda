@@ -12,7 +12,7 @@ class TrustProxies extends Middleware
      *
      * @var array<int, string>|string|null
      */
-    protected $proxies;
+    protected $proxies = '*';   // behind a tunnel or hosting proxy (HTTPS for phone GPS)
 
     /**
      * The headers that should be used to detect proxies.

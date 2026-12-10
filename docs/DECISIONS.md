@@ -43,3 +43,20 @@ Source: PLAN.md section 15 (v2, Nov 26 2026). Status words: Decided (Patrick), W
 | Paper edits (PLAN section 13) | Classmates | Not our job |
 
 Resolved since PLAN: composer.json and .env.example are in the repo.
+
+## Working rules added in the Dec 10 implementation (classmates to confirm)
+| Topic | Rule | Status |
+|---|---|---|
+| Expiry | Checked on every read (lazy). Closing time = last seen + activity window. Cron is cleanup only | Working rule |
+| Zero demand | At stop start t0: indications active at t0 (created <= t0, not closed or closed after t0), same line, within distance_threshold_m, straight-line. Only pickup stops (a +1 within stop start to end + manual window) outside terminal zones count in Z and in the percentage | Working rule (Q2, Q6b, Q6c, Q6f) |
+| Stop times | Stop start is back-dated to when stillness began; reported after stop_min_s | Working rule |
+| Travel together | Confirms a pickup without requiring an on-board +1 (PLAN 7.1 required one) | Deviation, Working rule |
+| Automatic +1 | A confirmed pickup adds +1 on board (idempotent, source auto); driver can undo; undo does not reopen the indication | Decided (Q6d) |
+| Indication link | detection_radius_m (40 m) links a stop to indications for pickup detection (new setting) | Initial value |
+| Direction | Jeepney line from GPS movement (position increasing on a line); passenger direction suggested, passenger choice wins; other-direction jeepneys show no distance | Decided (Q4) |
+| Record mode | A run in record mode hides advice from the driver; the recommendation is still computed and stored with each stop | Working rule (Q5) |
+| Route loop | The existing single loop is split at its turnaround into two lines; replace with real one-direction files when available | Working rule (Q14) |
+| Test names | FT-01..09 and S1..S5 tables are not available to the AI; tests are named by rule | Open |
+
+## Privacy (Q8, Q13)
+See PRIVACY_DATA.md: what is stored per passenger, retention values, and the `pickup:anonymize-passengers` command for after the study.

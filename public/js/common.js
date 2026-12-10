@@ -17,6 +17,27 @@
     return t;
   };
 
+  PS.uid = function (prefix) {
+    return (prefix || 'u') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  };
+
+  // On logout, remove everything this app stored on the phone (queue, route copy, cached state, guest token).
+  PS.clearLocal = function () {
+    try { Object.keys(localStorage).filter((k) => k.indexOf('ps_') === 0).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* none */ }
+    try { if (window.caches) caches.keys().then((ks) => ks.filter((k) => k.indexOf('ps-runtime') === 0).forEach((k) => caches.delete(k))); } catch (e) { /* none */ }
+  };
+  document.addEventListener('submit', (e) => {
+    const f = e.target;
+    if (f && f.action && /\/logout\/?$/.test(f.action)) PS.clearLocal();
+  });
+
+  // Keep the screen on while a page needs GPS (a locked phone stops location updates).
+  PS.keepAwake = function () {
+    const go = async () => { try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) { /* not available */ } };
+    go();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') go(); });
+  };
+
   // ---- API ---------------------------------------------------------------
   class ApiError extends Error {
     constructor(status, data) { super((data && data.message) || ('HTTP ' + status)); this.status = status; this.data = data; }
@@ -80,12 +101,14 @@
 
   // ---- GPS ----------------------------------------------------------------
   PS.pos = null;
+  PS.fixListeners = [];
   PS.startGps = function (onPos, onErr) {
     if (!('geolocation' in navigator)) { onErr && onErr({ message: 'This browser has no location support.' }); return; }
     navigator.geolocation.watchPosition((p) => {
-      PS.pos = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, ts: Date.now() };
+      PS.pos = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, speed: p.coords.speed, ts: Date.now() };
+      PS.fixListeners.forEach((fn) => { try { fn(PS.pos); } catch (e) { /* keep going */ } });
       onPos && onPos(PS.pos);
-    }, (e) => onErr && onErr(e), { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+    }, (e) => onErr && onErr(e), { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   };
   PS.getFreshPosition = () => new Promise((resolve, reject) => {
     if (!('geolocation' in navigator)) return reject(new Error('This browser has no location support.'));
@@ -106,29 +129,30 @@
     }
   };
 
+PS.LINE_COLORS = { 1: '#1f3a5f', 2: '#c0392b' };
+
 PS.makeMap = function (elId, route) {
   const center = (route && route.center) || [14.3294, 120.9367];
-  const map = L.map(elId, {
-    zoomControl: true,
-    inertia: false,
-    maxBoundsViscosity: 1.0,   // pader: hindi lalampas
-  }).setView(center, 15);
+  const map = L.map(elId, { zoomControl: true, inertia: false, maxBoundsViscosity: 1.0 }).setView(center, 15);
 
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; OpenStreetMap contributors',
   }).addTo(map);
 
-//12102026 start pat (lines)
-  if (route && route.loaded && route.lines) {
-    route.lines.forEach((l) => L.polyline(l.points, { color: l.line === 2 ? '#c2410c' : '#1f3a5f', weight: 6, opacity: 0.7 }).addTo(map));
-    const bounds = L.latLngBounds(route.lines.flatMap((l) => l.points)).pad(0.05);
-//12102026 end pat
-
+  const lines = (route && route.loaded && route.lines) ? route.lines.filter((l) => l.points.length > 1) : [];
+  if (lines.length) {
+    let bounds = null;
+    lines.forEach((l) => {
+      const pl = L.polyline(l.points, { color: PS.LINE_COLORS[l.line] || '#555', weight: l.line === 2 ? 4 : 6, opacity: 0.8 })
+        .bindTooltip(l.name, { sticky: true }).addTo(map);
+      bounds = bounds ? bounds.extend(pl.getBounds()) : pl.getBounds();
+    });
+    bounds = bounds.pad(0.05);
     const fit = () => {
       map.invalidateSize();
       map.fitBounds(bounds, { animate: false });
-      map.setMinZoom(map.getZoom() - 2);   // pwede mag-zoom out ng 2 level
-      map.setMaxBounds(bounds);            // swipe hanggang gilid ng route lang
+      map.setMinZoom(map.getZoom() - 2);
+      map.setMaxBounds(bounds);
     };
     fit();
     setTimeout(fit, 250);

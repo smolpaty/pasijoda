@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\RunController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
@@ -8,6 +9,8 @@ Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function
 
     Route::get('/route', [AdminController::class, 'routeForm'])->name('route');
     Route::post('/route', [AdminController::class, 'routeImport'])->name('route.import');
+    Route::post('/route/split', [AdminController::class, 'routeSplit'])->name('route.split');
+    Route::post('/route/names', [AdminController::class, 'lineNamesSave'])->name('route.names');
 
     Route::get('/vehicles', [AdminController::class, 'vehicles'])->name('vehicles');
     Route::post('/vehicles', [AdminController::class, 'vehicleStore'])->name('vehicles.store');
@@ -25,6 +28,14 @@ Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function
     Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
     Route::post('/settings', [AdminController::class, 'settingsUpdate'])->name('settings.update');
     Route::post('/settings/lock', [AdminController::class, 'settingsLock'])->name('settings.lock');
+
+    Route::get('/runs', [RunController::class, 'index'])->name('runs');
+    Route::post('/runs', [RunController::class, 'start'])->name('runs.start');
+    Route::post('/runs/{run}/end', [RunController::class, 'end'])->name('runs.end');
+    Route::post('/runs/{run}/scenario', [RunController::class, 'scenario'])->name('runs.scenario');
+    Route::post('/runs/{run}/note', [RunController::class, 'note'])->name('runs.note');
+    Route::get('/calibration', [RunController::class, 'calibration'])->name('calibration');
+    Route::get('/calibration/data', [RunController::class, 'calibrationData'])->name('calibration.data');
 
     Route::get('/sus', [AdminController::class, 'sus'])->name('sus');
 });

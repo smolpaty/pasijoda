@@ -7,21 +7,26 @@ use App\Services\PickupService;
 
 class RouteApiController extends Controller
 {
-    /** The established route as a polyline for the map. */
+    /** The established route lines as polylines for the map. */
     public function show(PickupService $service)
     {
-//12102026 start pat (lines)
+        $names = $service->lineNames();
         $lines = [];
-        foreach ($service->routes() as $n => $route) {
-            $lines[] = ['line' => $n, 'name' => config('pickup.line_names.' . $n),
-                'points' => array_map(fn ($p) => [$p['lat'], $p['lng']], $route->points())];
+        foreach ($service->routes() as $line => $r) {
+            if ($r->isEmpty()) {
+                continue;
+            }
+            $lines[] = [
+                'line' => $line, 'name' => $names[$line] ?? ('Direction ' . $line),
+                'length_m' => round($r->length(), 1),
+                'points' => array_map(fn ($p) => [$p['lat'], $p['lng']], $r->points()),
+            ];
         }
         return response()->json([
-            'loaded' => (bool) $lines,
+            'loaded' => count($lines) > 0,
             'lines' => $lines,
             'center' => config('pickup.map_center'),
             'tau_m' => $service->tau(),
         ]);
-//12102026 end pat
     }
 }

@@ -4,45 +4,68 @@
 
 @section('content')
     @include('admin._nav')
-    <h2>Pickup stop logs</h2>
+    <h2>Stop logs</h2>
+
+    <div class="card">
+        <form method="GET" class="row">
+            <select name="run"><option value="">All runs</option>
+                @foreach ($runs as $r)<option value="{{ $r->id }}" @selected($filters['run'] == $r->id)>Run #{{ $r->id }} ({{ $r->mode }}, trip {{ $r->trip_no }})</option>@endforeach
+            </select>
+            <select name="scenario"><option value="">All scenarios</option>
+                @foreach (['S1','S2','S3','S4','S5'] as $c)<option @selected($filters['scenario'] == $c)>{{ $c }}</option>@endforeach
+            </select>
+            <button class="btn small" type="submit">Filter</button>
+        </form>
+    </div>
 
     <div class="grid stats">
-        <div class="card stat"><div class="n">{{ $total }}</div><div class="muted">Pickup stops</div></div>
-        <div class="card stat"><div class="n">{{ $z }}</div><div class="muted">Zero demand stops (Z){{ $total ? ', ' . round($z / $total * 100, 1) . '%' : '' }}</div></div>
-        <div class="card stat"><div class="n">{{ $tBar }} s</div><div class="muted">Representative average stop (t&#772;), from Settings</div></div>
-        <div class="card stat"><div class="n">{{ number_format($staObserved / 60, 1) }} min</div><div class="muted">Stop time avoided = Z &times; t&#772;</div></div>
+        <div class="card stat"><div class="n">{{ $nPickups }}</div><div class="muted">Pickup stops (outside terminals)</div></div>
+        <div class="card stat"><div class="n">{{ $z }}</div><div class="muted">Zero demand stops (Z)</div></div>
+        <div class="card stat"><div class="n">{{ $zPercent === null ? '-' : $zPercent . '%' }}</div><div class="muted">Zero demand percentage = Z / pickup stops</div></div>
+        <div class="card stat"><div class="n">{{ number_format($staObserved / 60, 1) }} min</div><div class="muted">Stop time avoided = Z &times; t&#772; (t&#772; = {{ $tBar }} s, from Settings)</div></div>
     </div>
 
     <div class="card">
         <p class="muted" style="margin-top:0">
-            A zero demand stop is a pickup stop where no active waiting passenger was recorded at the stop position when the stop started.
-            Stop time avoided is an estimate: Z &times; the representative average stop duration from observation (set on the Settings page).
-            @if ($meanLogged !== null)
-                For comparison, the mean duration of the stops logged here is {{ number_format($meanLogged, 1) }} s, which would give {{ number_format($staLogged / 60, 1) }} min.
+            Stops logged: {{ $counts['all'] }} (pickup {{ $counts['pickup'] }}, drop-off {{ $counts['dropoff'] }}, no boarding or alighting {{ $counts['none'] }}, terminal {{ $counts['terminal'] }}, needs review {{ $counts['review'] }}).
+            A zero demand stop is a pickup stop outside the terminals where no active waiting passenger was recorded at the stop position when the stop started.
+            Drop-off, terminal and unclassified stops are not counted in Z or in the percentage.
+            @if ($meanPickup !== null)
+                For comparison, the mean duration of the pickup stops logged here is {{ number_format($meanPickup, 1) }} s, which would give {{ number_format($staLogged / 60, 1) }} min.
             @endif
         </p>
-        <a class="btn small" href="{{ route('admin.stops.csv') }}">Download CSV</a>
+        @if ($byScenario)
+            <table style="max-width:420px"><thead><tr><th>Scenario</th><th>Pickup stops</th><th>Zero demand</th></tr></thead><tbody>
+                @foreach ($byScenario as $code => $v)<tr><td>{{ $code }}</td><td>{{ $v['pickups'] }}</td><td>{{ $v['z'] }}</td></tr>@endforeach
+            </tbody></table>
+        @endif
+        <p><a class="btn small" href="{{ route('admin.stops.csv') }}">Download CSV</a></p>
     </div>
 
     <div class="card scroll">
         <table>
-            <thead><tr><th>#</th><th>Jeepney</th><th>Driver</th><th>Started</th><th>Duration (s)</th><th>Route position (m)</th><th>Waiting at stop</th><th>Zero demand</th><th>Picked up</th><th>Type</th></tr></thead>
+            <thead><tr><th>#</th><th>Run</th><th>Scen.</th><th>Jeepney</th><th>Line</th><th>Started</th><th>Dur. (s)</th><th>Type</th><th>Terminal</th><th>Board/Alight</th><th>Waiting at start</th><th>Nearest (m)</th><th>Zero demand</th><th>Advice shown</th><th>Review</th></tr></thead>
             <tbody>
             @forelse ($logs as $l)
                 <tr>
                     <td>{{ $l->id }}</td>
+                    <td>{{ $l->run_id }}</td>
+                    <td>{{ $l->scenario_code }}</td>
                     <td>{{ $l->vehicle?->plate }}</td>
-                    <td>{{ $l->driver?->name }}</td>
+                    <td>{{ $l->line }}</td>
                     <td>{{ $l->started_at->format('Y-m-d H:i:s') }}</td>
                     <td>{{ $l->duration_s ?? 'in progress' }}</td>
-                    <td>{{ number_format($l->route_pos_m, 0) }}</td>
+                    <td>{{ $l->stop_type }}</td>
+                    <td>{{ $l->in_terminal ? 'Yes' : '' }}</td>
+                    <td>{{ $l->boarded_count }}/{{ $l->alighted_count }}</td>
                     <td>{{ $l->active_at_start }}</td>
+                    <td>{{ $l->nearest_indication_m === null ? '' : number_format($l->nearest_indication_m, 0) }}</td>
                     <td>{{ $l->is_zero_demand ? 'Yes' : 'No' }}</td>
-                    <td>{{ $l->picked_up_count }}</td>
-                    <td>{{ $l->type ?? 'manual' }}{{ $l->in_terminal ? ' (terminal)' : '' }}</td>
+                    <td>{{ $l->recommendation_at_start }}</td>
+                    <td>{{ $l->needs_review ? 'Check' : '' }}</td>
                 </tr>
             @empty
-                <tr><td colspan="10" class="muted">No stops logged yet.</td></tr>
+                <tr><td colspan="15" class="muted">No stops logged yet.</td></tr>
             @endforelse
             </tbody>
         </table>

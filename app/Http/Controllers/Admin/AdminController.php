@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\RoutePoint;
+use App\Models\Run;
 use App\Models\Setting;
 use App\Models\StopLog;
 use App\Models\SusResponse;
@@ -24,6 +25,7 @@ class AdminController extends Controller
     {
         return view('admin.dashboard', [
             'routes' => $service->routes(),
+            'names' => $service->lineNames(),
             'active' => WaitingIndication::active()->count(),
             'vehicles' => Vehicle::count(),
             'drivers' => User::where('role', User::ROLE_DRIVER)->count(),
@@ -36,57 +38,113 @@ class AdminController extends Controller
 
     public function routeForm(PickupService $service)
     {
-        return view('admin.route', ['routes' => $service->routes()]);
+        $routes = $service->routes();
+        $loop = null;
+        if (!$routes[1]->isEmpty() && $routes[2]->isEmpty()) {   // one line only: maybe an out-and-back loop
+            [$x, $y, $k] = RouteService::splitAtTurnaround($routes[1]->points());
+            $t = $routes[1]->points()[$k];
+            $loop = ['k' => $k, 'lat' => $t['lat'], 'lng' => $t['lng'], 'a' => count($x), 'b' => count($y)];
+        }
+        return view('admin.route', ['routes' => $routes, 'names' => $service->lineNames(), 'loop' => $loop]);
     }
 
-//12102026 start pat (two lines)
-    /** Import one or both lines from GeoJSON (LineString) or "lat,lng" lines. */
+    /**
+     * Import a route. target: 1 or 2 (one direction), or "loop" (one out-and-back line, split at its turnaround).
+     * Accepts GeoJSON LineString or "lat,lng" lines.
+     */
     public function routeImport(Request $request, PickupService $service)
     {
-        $request->validate([
-            'geojson1' => 'nullable|string', 'file1' => 'nullable|file|max:2048',
-            'geojson2' => 'nullable|string', 'file2' => 'nullable|file|max:2048',
-        ]);
+        $request->validate(['geojson' => 'nullable|string', 'file' => 'nullable|file|max:4096', 'target' => 'required|in:1,2,loop']);
+        $this->abortIfLocked();
+        $raw = $request->file('file') ? file_get_contents($request->file('file')->getRealPath()) : (string) $request->input('geojson');
+        $raw = trim(preg_replace('/^\xEF\xBB\xBF/', '', $raw)); // remove BOM
 
-        $lines = [];
-        foreach ([1, 2] as $n) {
-            $raw = $request->file("file$n") ? file_get_contents($request->file("file$n")->getRealPath()) : (string) $request->input("geojson$n");
-            $raw = trim(preg_replace('/^\xEF\xBB\xBF/', '', $raw)); // alisin ang BOM
-            if ($raw === '') {
-                continue;
-            }
-            if (in_array($raw[0], ['{', '['], true)) {
-                json_decode($raw);
-                if (json_last_error() !== JSON_ERROR_NONE) {
-                    throw ValidationException::withMessages(["geojson$n" => 'Sira ang JSON: ' . json_last_error_msg()]);
-                }
-            }
-            $lines[$n] = $this->parseRoute($raw);
-            if (count($lines[$n]) < 2) {
-                throw ValidationException::withMessages(["geojson$n" => 'The line needs at least two points. Use GeoJSON LineString ([lng, lat] pairs) or one "lat,lng" per line.']);
+        if ($raw === '') {
+            throw ValidationException::withMessages(['geojson' => 'Nothing received. Upload a file or paste the route.']);
+        }
+        if (in_array($raw[0], ['{', '['], true)) {
+            json_decode($raw);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                throw ValidationException::withMessages(['geojson' => 'Invalid JSON: ' . json_last_error_msg()]);
             }
         }
-        if (!$lines) {
-            throw ValidationException::withMessages(['geojson1' => 'Walang natanggap na laman. Mag-upload ng file o i-paste ang route.']);
+        $points = $this->parseRoute($raw);
+        if (count($points) < 2) {
+            throw ValidationException::withMessages(['geojson' => 'The route needs at least two points. Use GeoJSON LineString ([lng, lat] pairs) or one "lat,lng" per line.']);
         }
 
-        DB::transaction(function () use ($lines) {
-            foreach ($lines as $n => $points) {
-                $cum = (new RouteService($points))->cumulative();   // haversine, computed once
-                RoutePoint::where('line', $n)->delete();
-                foreach ($points as $i => $p) {
-                    RoutePoint::create(['line' => $n, 'seq' => $i, 'lat' => $p['lat'], 'lng' => $p['lng'], 'cum_m' => round($cum[$i], 2)]);
-                }
-            }
-            // Old matches refer to the old route.
-            WaitingIndication::open()->update(['status' => WaitingIndication::CANCELLED, 'closed_at' => now(), 'closed_reason' => 'route_changed']);
-            Vehicle::query()->update(['route_pos_m' => null, 'line' => null, 'anchor_lat' => null, 'anchor_lng' => null]);
-        });
-        $service->forgetRoute();
-
-        return redirect()->route('admin.route')->with('status', 'Route imported: line ' . implode(' and ', array_keys($lines)) . '.');
+        $target = $request->input('target');
+        if ($target === 'loop') {
+            [$a, $b] = RouteService::splitAtTurnaround($points);
+            self::storeLines([1 => $a, 2 => $b]);
+            $msg = 'Loop imported and split into two lines (' . count($a) . ' and ' . count($b) . ' points).';
+        } else {
+            self::storeLines([(int) $target => $points], true);
+            $msg = 'Line ' . $target . ' imported: ' . count($points) . ' points.';
+        }
+        return redirect()->route('admin.route')->with('status', $msg);
     }
-//12102026 end pat
+
+    /** Split the current single line (an out-and-back loop) at its turnaround into two lines. */
+    public function routeSplit(PickupService $service)
+    {
+        $this->abortIfLocked();
+        $routes = $service->routes();
+        if ($routes[1]->isEmpty() || !$routes[2]->isEmpty()) {
+            return back()->with('status', 'Nothing to split: it needs exactly one line loaded.');
+        }
+        [$a, $b] = RouteService::splitAtTurnaround($routes[1]->points());
+        self::storeLines([1 => $a, 2 => $b]);
+        return back()->with('status', 'Route split into two lines (' . count($a) . ' and ' . count($b) . ' points).');
+    }
+
+    /** Names of the two directions, shown to drivers and passengers. */
+    public function lineNamesSave(Request $request)
+    {
+        $d = $request->validate(['line1_name' => 'nullable|string|max:40', 'line2_name' => 'nullable|string|max:40']);
+        foreach (['line1_name', 'line2_name'] as $k) {
+            Setting::put($k, trim((string) ($d[$k] ?? '')));
+        }
+        return back()->with('status', 'Direction names saved.');
+    }
+
+    /**
+     * Replace route lines. $lines is [lineNumber => points]. With $keepOthers the other line stays.
+     * Active indications are closed and vehicles reset, because positions refer to the old route.
+     */
+    public static function storeLines(array $lines, bool $keepOthers = false): void
+    {
+        DB::transaction(function () use ($lines, $keepOthers) {
+            $q = RoutePoint::query();
+            if ($keepOthers) {
+                $q->whereIn('line', array_keys($lines));
+            }
+            $q->delete();
+            foreach ($lines as $line => $points) {
+                $cum = (new RouteService($points))->cumulative();      // haversine, computed once
+                $rows = [];
+                foreach ($points as $i => $p) {
+                    $rows[] = ['line' => $line, 'seq' => $line * 1000000 + $i, 'lat' => $p['lat'], 'lng' => $p['lng'],
+                        'cum_m' => round($cum[$i], 2), 'created_at' => now(), 'updated_at' => now()];
+                }
+                foreach (array_chunk($rows, 500) as $chunk) {
+                    RoutePoint::insert($chunk);
+                }
+            }
+            foreach (WaitingIndication::active()->get() as $w) {
+                $w->closeAs(WaitingIndication::CANCELLED, 'route_changed', now());
+            }
+            Vehicle::query()->update(['route_pos_m' => null, 'line' => null, 'on_route' => false]);
+        });
+        RouteService::forgetCache();
+    }
+
+    private function abortIfLocked(): void
+    {
+        if (Setting::locked()) {
+            throw ValidationException::withMessages(['geojson' => 'Settings are locked for the evaluation. Unlock them on the Settings page first.']);
+        }
+    }
 
     private function parseRoute(string $raw): array
     {
@@ -198,38 +256,60 @@ class AdminController extends Controller
 
     // ---------------------------- stops (zero demand stops, STA) ----------------------------
 
-    public function stops()
+    public function stops(Request $request)
     {
-        $done = StopLog::whereNotNull('ended_at');
-        $total = (clone $done)->count();
-//12102026 start pat (Z rule)
-        // Only pickup stops outside terminals count (null type = old manual stop).
-        $done->where('in_terminal', false)->where(fn ($q) => $q->whereNull('type')->orWhere('type', 'pickup'));
-        $total = (clone $done)->count();
-        $z = (clone $done)->where('is_zero_demand', true)->count();                // Z
-//12102026 end pat
-        $meanLogged = (clone $done)->avg('duration_s');
-        $tBar = Setting::val('avg_stop_seconds');                                    // representative average from observation
+        $base = StopLog::whereNotNull('ended_at');
+        if ($request->filled('run')) {
+            $base->where('run_id', (int) $request->input('run'));
+        }
+        if ($request->filled('scenario')) {
+            $base->where('scenario_code', $request->input('scenario'));
+        }
+        $all = (clone $base)->get();
+        $pickups = $all->where('stop_type', 'pickup')->where('in_terminal', false);   // only pickup stops outside terminals count
+        $nPickups = $pickups->count();
+        $z = $pickups->where('is_zero_demand', true)->count();                         // Z
+        $tBar = Setting::val('avg_stop_seconds');                                      // representative average from observation
+        $meanPickup = $pickups->avg('duration_s');
+
+        $byScenario = [];
+        foreach ($pickups->groupBy(fn ($r) => $r->scenario_code ?: '-') as $code => $g) {
+            $byScenario[$code] = ['pickups' => $g->count(), 'z' => $g->where('is_zero_demand', true)->count()];
+        }
+        ksort($byScenario);
 
         return view('admin.stops', [
-            'logs' => StopLog::with(['vehicle', 'driver'])->latest('started_at')->limit(200)->get(),
-            'total' => $total, 'z' => $z,
-            'meanLogged' => $meanLogged,
-            'tBar' => $tBar,
-            'staObserved' => $z * $tBar,                                              // equation 8
-            'staLogged' => $meanLogged !== null ? $z * $meanLogged : null,
+            'logs' => (clone $base)->with(['vehicle', 'driver'])->latest('started_at')->limit(200)->get(),
+            'counts' => [
+                'all' => $all->count(), 'pickup' => $all->where('stop_type', 'pickup')->count(),
+                'dropoff' => $all->where('stop_type', 'dropoff')->count(), 'none' => $all->where('stop_type', 'none')->count(),
+                'terminal' => $all->where('in_terminal', true)->count(), 'review' => $all->where('needs_review', true)->count(),
+            ],
+            'nPickups' => $nPickups, 'z' => $z,
+            'zPercent' => $nPickups > 0 ? round($z / $nPickups * 100, 1) : null,       // zero demand percentage
+            'tBar' => $tBar, 'meanPickup' => $meanPickup,
+            'staObserved' => $z * $tBar,                                               // equation 8
+            'staLogged' => $meanPickup !== null ? $z * $meanPickup : null,
+            'byScenario' => $byScenario,
+            'runs' => Run::orderByDesc('id')->limit(50)->get(),
+            'filters' => ['run' => $request->input('run'), 'scenario' => $request->input('scenario')],
         ]);
     }
 
     public function stopsCsv()
     {
-        $rows = StopLog::with(['vehicle', 'driver'])->orderBy('started_at')->get();
+        $rows = StopLog::with(['vehicle', 'driver'])->orderBy('started_at')->cursor();
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['id', 'vehicle', 'driver', 'started_at', 'ended_at', 'duration_s', 'route_pos_m', 'active_at_start', 'is_zero_demand', 'picked_up_count']);
+            fputcsv($out, ['id', 'run_id', 'scenario', 'vehicle', 'driver', 'line', 'started_at', 'ended_at', 'duration_s', 'stop_type',
+                'in_terminal', 'boarded', 'alighted', 'route_pos_m', 'lat', 'lng', 'gps_accuracy_m', 'active_at_start',
+                'nearest_indication_m', 'is_zero_demand', 'recommendation_at_start', 'needs_review', 'source']);
             foreach ($rows as $r) {
-                fputcsv($out, [$r->id, $r->vehicle?->plate, $r->driver?->name, $r->started_at, $r->ended_at, $r->duration_s,
-                    $r->route_pos_m, $r->active_at_start, $r->is_zero_demand ? 1 : 0, $r->picked_up_count]);
+                fputcsv($out, [$r->id, $r->run_id, $r->scenario_code, $r->vehicle?->plate, $r->driver?->name, $r->line,
+                    $r->started_at, $r->ended_at, $r->duration_s, $r->stop_type, $r->in_terminal ? 1 : 0,
+                    $r->boarded_count, $r->alighted_count, $r->route_pos_m, $r->lat, $r->lng, $r->accuracy_m,
+                    $r->active_at_start, $r->nearest_indication_m, $r->is_zero_demand ? 1 : 0, $r->recommendation_at_start,
+                    $r->needs_review ? 1 : 0, $r->source]);
             }
             fclose($out);
         }, 'stop_logs_' . now()->format('Ymd_His') . '.csv', ['Content-Type' => 'text/csv']);
@@ -243,13 +323,13 @@ class AdminController extends Controller
         foreach (Setting::KEYS as $k) {
             $values[$k] = Setting::val($k);
         }
-        return view('admin.settings', ['values' => $values, 'locked' => Setting::isLocked()]);
+        return view('admin.settings', ['values' => $values, 'locked' => Setting::locked()]);
     }
 
     public function settingsUpdate(Request $request)
     {
-        if (Setting::isLocked()) {
-            return back()->withErrors(['settings' => 'Settings are locked for the formal evaluation.']);
+        if (Setting::locked()) {
+            return back()->withErrors(['locked' => 'Settings are locked for the evaluation. Unlock them first.']);
         }
         $rules = [];
         foreach (Setting::KEYS as $k) {
@@ -257,15 +337,16 @@ class AdminController extends Controller
         }
         $data = $request->validate($rules);
         foreach ($data as $k => $v) {
-            Setting::updateOrCreate(['name' => $k], ['value' => (string) $v]);
+            Setting::put($k, (string) $v);
         }
         return back()->with('status', 'Settings saved.');
     }
 
-    public function settingsLock()
+    /** Lock the settings before the formal evaluation, unlock to change them. */
+    public function settingsLock(Request $request)
     {
-        Setting::setLocked(true);
-        return back()->with('status', 'Settings locked. Unlock on the server with: php artisan pickup:unlock-settings');
+        Setting::put('settings_locked', $request->boolean('lock') ? '1' : '0');
+        return back()->with('status', $request->boolean('lock') ? 'Settings locked.' : 'Settings unlocked.');
     }
 
     // ---------------------------- SUS ----------------------------
@@ -280,7 +361,6 @@ class AdminController extends Controller
         }
         $overall = SusService::mean($all->pluck('score')->all());
         return view('admin.sus', ['all' => $all->take(100), 'byType' => $byType, 'overall' => $overall,
-            'n' => $all->count(), 'benchmark' => (float) config('pickup.sus_benchmark'),
-            'label' => $overall !== null ? SusService::label($overall, (float) config('pickup.sus_benchmark')) : null]);
+            'n' => $all->count(), 'benchmark' => (float) config('pickup.sus_benchmark')]);
     }
 }

@@ -8,22 +8,32 @@ use App\Models\Vehicle;
 use App\Services\RouteService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Administrator (change the password after the first login).
-        User::updateOrCreate(['email' => 'admin@pasijoda.test'], [
-            'name' => 'Administrator', 'password' => Hash::make('password'), 'role' => User::ROLE_ADMIN,
-        ]);
+        // Accounts are only created when missing. The password comes from SEED_PASSWORD in .env,
+        // or is generated and printed once. Existing accounts keep their password.
+        $password = env('SEED_PASSWORD') ?: Str::random(12);
+        $created = [];
+
+        if (!User::where('email', 'admin@pasijoda.test')->exists()) {
+            User::create(['email' => 'admin@pasijoda.test', 'name' => 'Administrator', 'password' => Hash::make($password), 'role' => User::ROLE_ADMIN]);
+            $created[] = 'admin@pasijoda.test';
+        }
 
         // A sample jeepney and driver so the driver screen can be tried.
         $vehicle = Vehicle::firstOrCreate(['plate' => 'PASIJODA-001'], ['name' => 'Sample jeepney', 'capacity' => 18]);
-        User::updateOrCreate(['email' => 'driver@pasijoda.test'], [
-            'name' => 'Sample Driver', 'password' => Hash::make('password'),
-            'role' => User::ROLE_DRIVER, 'vehicle_id' => $vehicle->id,
-        ]);
+        if (!User::where('email', 'driver@pasijoda.test')->exists()) {
+            User::create(['email' => 'driver@pasijoda.test', 'name' => 'Sample Driver', 'password' => Hash::make($password),
+                'role' => User::ROLE_DRIVER, 'vehicle_id' => $vehicle->id]);
+            $created[] = 'driver@pasijoda.test';
+        }
+        if ($created && $this->command) {
+            $this->command->warn('Created ' . implode(', ', $created) . ' with password: ' . $password . '  (change it after the first login)');
+        }
 
         // PLACEHOLDER route so the app can be tried. It is NOT the real
         // Dasmarinas Bayan-Paliparan route: import the real one on Admin > Route.
@@ -39,7 +49,7 @@ class DatabaseSeeder extends Seeder
             ];
             $cum = (new RouteService($points))->cumulative();
             foreach ($points as $i => $p) {
-                RoutePoint::create(['seq' => $i, 'lat' => $p['lat'], 'lng' => $p['lng'], 'cum_m' => round($cum[$i], 2)]);
+                RoutePoint::create(['line' => 1, 'seq' => $i, 'lat' => $p['lat'], 'lng' => $p['lng'], 'cum_m' => round($cum[$i], 2)]);
             }
         }
     }

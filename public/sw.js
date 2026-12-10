@@ -1,9 +1,9 @@
 /* Service worker: keeps the app shell available when the connection is poor.
    Data (positions, waiting status) is never cached here: the pages keep an offline
    queue in localStorage and re-send it when the connection returns (see common.js). */
-const SHELL = 'ps-shell-v3';
+const SHELL = 'ps-shell-v4';
 const RUNTIME = 'ps-runtime-v1';
-const SHELL_FILES = ['/css/app.css', '/js/common.js', '/js/passenger.js', '/js/driver.js', '/manifest.webmanifest', '/icons/icon-192.png'];
+const SHELL_FILES = ['/css/app.css', '/js/common.js', '/js/passenger.js', '/js/driver.js', '/js/stopdetect.js', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
@@ -23,13 +23,15 @@ self.addEventListener('fetch', (e) => {
   // Never cache API data.
   if (url.origin === location.origin && url.pathname.startsWith('/api/')) return;
 
-  // Pages: network first, fall back to the last copy.
+  // Pages: network first, fall back to this page's own last copy (never another page, never another user's).
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then((res) => {
-      const copy = res.clone();
-      caches.open(RUNTIME).then((c) => c.put(req, copy));
+      if (res.ok && !/^\/(admin|login|register|logout)/.test(url.pathname)) {
+        const copy = res.clone();
+        caches.open(RUNTIME).then((c) => c.put(req, copy));
+      }
       return res;
-    }).catch(() => caches.match(req).then((r) => r || caches.match('/passenger'))));
+    }).catch(() => caches.match(req).then((r) => r || new Response('You are offline and this page was not saved on this phone yet.', { status: 503, headers: { 'Content-Type': 'text/plain' } }))));
     return;
   }
 

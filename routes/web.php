@@ -35,21 +35,23 @@ Route::get('/sus/thanks', [SusController::class, 'thanks'])->name('sus.thanks');
 Route::prefix('api')->name('api.')->group(function () {
     Route::get('/route', [RouteApiController::class, 'show'])->name('route');
 
-    // passenger (guest token or logged-in passenger)
-    Route::get('/passenger/state', [PassengerApiController::class, 'state'])->name('passenger.state');
-    Route::post('/waiting', [PassengerApiController::class, 'store'])->name('waiting.store');
-    Route::delete('/waiting', [PassengerApiController::class, 'destroy'])->name('waiting.destroy');
+    // passenger (guest token or logged-in passenger); rate limited per IP
+    Route::middleware('throttle:180,1')->group(function () {
+        Route::get('/passenger/state', [PassengerApiController::class, 'state'])->name('passenger.state');
+        Route::post('/waiting', [PassengerApiController::class, 'store'])->name('waiting.store');
+        Route::post('/waiting/heartbeat', [PassengerApiController::class, 'heartbeat'])->name('waiting.heartbeat');
+        Route::post('/waiting/picked-up', [PassengerApiController::class, 'pickedUp'])->name('waiting.pickedup');
+        Route::post('/waiting/still-waiting', [PassengerApiController::class, 'stillWaiting'])->name('waiting.still');
+        Route::delete('/waiting', [PassengerApiController::class, 'destroy'])->name('waiting.destroy');
+    });
 
     // driver
-    Route::middleware('role:driver')->prefix('driver')->name('driver.')->group(function () {
+    Route::middleware(['role:driver', 'throttle:300,1'])->prefix('driver')->name('driver.')->group(function () {
         Route::get('/state', [DriverApiController::class, 'state'])->name('state');
         Route::post('/position', [DriverApiController::class, 'position'])->name('position');
         Route::post('/on-board', [DriverApiController::class, 'onBoard'])->name('onboard');
+        Route::post('/on-board/undo', [DriverApiController::class, 'onBoardUndo'])->name('onboard.undo');
         Route::post('/stop/start', [DriverApiController::class, 'stopStart'])->name('stop.start');
         Route::post('/stop/end', [DriverApiController::class, 'stopEnd'])->name('stop.end');
-        //12102026 start pat (auto stops)
-        Route::post('/stop/auto', [DriverApiController::class, 'stopAuto'])->name('stop.auto');
-        //12102026 end pat
     });
 });
-

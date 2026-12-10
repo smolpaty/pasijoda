@@ -23,6 +23,7 @@
             <span id="queued" class="muted"></span>
             <span id="updated" class="muted"></span>
         </div>
+        <div class="muted" style="margin-bottom:8px"><span id="line-info"></span> <span id="run-info"></span></div>
 
         <div id="banner" class="banner go" role="status" aria-live="polite">
             <div id="banner-action" class="action">CONTINUE</div>
@@ -41,13 +42,17 @@
                     <div class="card stat" id="stat-free"><div class="n" id="crem">0</div><div class="muted">Free seats</div></div>
                 </div>
 
-{{--12102026 start pat (passenger list)--}}
-                <div class="card">
-                    <h3 style="margin-bottom:4px">Waiting ahead</h3>
-                    <div id="line-name" class="muted"></div>
-                    <ol id="wait-list" style="max-height:9em;overflow-y:auto;margin:4px 0"></ol>
+                <div class="card" id="list-card">
+                    <h3 style="margin-bottom:4px">Waiting passengers ahead (in route order)</h3>
+                    <ol id="stop-list" class="list" style="padding-left:20px"><li class="muted">Loading...</li></ol>
+                    <div id="list-more" class="muted"></div>
                 </div>
-{{--12102026 end pat--}}
+
+                <div id="auto-note" class="stale-note" hidden>
+                    A passenger boarded and <strong>+1</strong> was added automatically.
+                    <button id="btn-undo" class="btn small grey" type="button" data-id="">Undo</button>
+                    <button id="btn-undo-ok" class="btn small" type="button">OK</button>
+                </div>
 
                 <div class="card">
                     <h3 style="margin-bottom:4px">Passengers on board</h3>
@@ -62,10 +67,11 @@
 
                 <div class="card">
                     <h3 style="margin-bottom:4px">Pickup stop</h3>
-{{--12102026 start pat (auto stops)--}}
-                    <p class="muted" style="margin-top:0">Stops are detected automatically. Keep this screen open.</p>
+                    <p class="muted" style="margin-top:0">Stops are detected automatically and logged for the study. The button is only a backup if detection fails.</p>
+                    <button id="btn-stop-start" class="btn amber big xl" type="button">Start stop</button>
+                    <button id="btn-stop-end" class="btn red big xl" type="button" hidden>End stop</button>
+                    <div id="stop-timer" class="stop-timer" aria-live="off"></div>
                     <div id="stop-info" class="muted"></div>
-{{--12102026 end pat--}}
                 </div>
 
                 <div id="msg" class="msg" role="status" aria-live="polite"></div>
@@ -78,7 +84,8 @@
 @push('scripts')
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-    <script>window.PS_PAGE = { syncInterval: {{ (int) $syncInterval }}, stopSpeed: {{ \App\Models\Setting::val('stop_speed_kmh') }}, stopMinS: {{ \App\Models\Setting::val('stop_min_s') }} };</script>
+    <script>window.PS_PAGE = { syncInterval: {{ (int) $syncInterval }} };</script>
+    <script src="{{ asset('js/stopdetect.js') }}"></script>
     <script src="{{ asset('js/driver.js') }}"></script>
 @endpush
 @endif

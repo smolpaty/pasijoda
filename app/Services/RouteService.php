@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Models\RoutePoint;
+use Illuminate\Support\Facades\Cache;
 
 /**
- * The established route as an ordered polyline p0..pn.
+ * One established route line as an ordered polyline p0..pn. The system keeps two lines,
+ * one per direction (PLAN 5.1); each has its own distance coordinate s from its own start.
  * Equation 3: s(x) = L_k + d(p_k, x') - the position of a GPS point along the route.
  */
 class RouteService
@@ -26,9 +28,61 @@ class RouteService
         $this->buildCumulative();
     }
 
-    public static function fromDatabase(): self
+    /** Both route lines, keyed 1 and 2 (an empty RouteService when a line is not loaded). Cached across requests. */
+    public static function allFromDatabase(): array
     {
-        return new self(RoutePoint::orderBy('seq')->get(['lat', 'lng'])->toArray());
+        $data = Cache::rememberForever('pickup.route_lines', function () {
+            $out = [];
+            foreach (RoutePoint::orderBy('line')->orderBy('seq')->get(['line', 'lat', 'lng']) as $p) {
+                $out[(int) $p->line][] = ['lat' => (float) $p->lat, 'lng' => (float) $p->lng];
+            }
+            return $out;
+        });
+        $routes = [1 => new self([]), 2 => new self([])];
+        foreach ($data as $line => $pts) {
+            $routes[(int) $line] = new self($pts);
+        }
+        return $routes;
+    }
+
+    public static function forgetCache(): void
+    {
+        Cache::forget('pickup.route_lines');
+    }
+
+    /**
+     * Split one closed loop (out and back as a single line) at its turnaround: the point
+     * farthest from the start. Returns [first half, second half, index of the turnaround].
+     * The turnaround point is the last point of the first half and the first of the second.
+     *
+     * @param array<int, array{lat: float, lng: float}> $points
+     */
+    public static function splitAtTurnaround(array $points): array
+    {
+        $points = array_values($points);
+        $n = count($points);
+        if ($n < 3) {
+            throw new \InvalidArgumentException('A loop needs at least three points to split.');
+        }
+        $best = 0;
+        $bestD = -1.0;
+        for ($i = 1; $i < $n; $i++) {
+            $d = GeoService::haversine($points[0]['lat'], $points[0]['lng'], $points[$i]['lat'], $points[$i]['lng']);
+            if ($d > $bestD) {
+                $bestD = $d;
+                $best = $i;
+            }
+        }
+        if ($best <= 0 || $best >= $n - 1) {
+            throw new \InvalidArgumentException('Could not find a turnaround inside the line.');
+        }
+        return [array_slice($points, 0, $best + 1), array_slice($points, $best), $best];
+    }
+
+    /** First and last point (the two terminal ends of this line). */
+    public function endpoints(): array
+    {
+        return $this->isEmpty() ? [] : [$this->points[0], $this->points[count($this->points) - 1]];
     }
 
     private function buildCumulative(): void
