@@ -1,4 +1,4 @@
-PASIJODA WORKING RULES v2.1 (Dec 15 2026)
+PASIJODA WORKING RULES v2.2 (Dec 15 2026)
 Shared by all of Patrick's Claude accounts. Same rules everywhere, so any account can continue the work.
 These rules say HOW we work. Project state (progress, decisions, settings) lives in docs/ inside the project zip, never here.
 
@@ -48,6 +48,7 @@ These rules say HOW we work. Project state (progress, decisions, settings) lives
   docs/DECISIONS.md  decision log, open classmate questions
   docs/SETTINGS.md   setting values and status, localhost setup, migrations applied
   docs/MAP.md        which file does what in the code
+  docs/DESIGN.md     look and feel: colours, buttons, motion; follow it for every UI change
   docs/HISTORY.md    finished work, old handouts (read only on request)
   docs/paper/        the paper
   docs/db/           database dump

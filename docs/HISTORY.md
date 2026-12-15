@@ -121,3 +121,5 @@ ORDER OF WORK
 
 Needed from classmates/you: answers to Q1-Q16, real route file, hosting
 details, composer.json and .env.example. Not needed from you: paper edits.
+## 2026-12-15 handout (before the revamp zip)
+Single account. Plan: A1 backend fixes, A2 cleanup, new design system and UI on every page, docs refresh, tests. Handout of 2026-12-10 (all PLAN C1-C19 written, Laravel not yet run) is superseded; the 32 original tests passed in Patrick's run.

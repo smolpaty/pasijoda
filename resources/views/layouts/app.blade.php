@@ -2,60 +2,72 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="base-url" content="{{ url('/') }}">
-    <meta name="theme-color" content="#1f3a5f">
+    <meta name="theme-color" content="#0b6b63">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <link rel="icon" href="{{ asset('icons/icon-192.png') }}">
-    <title>@yield('title', 'PASIJODA Pickup Stop System')</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <title>@yield('title', 'PASIJODA')</title>
+    {{-- ?v= is the file's change time, so phones fetch a new file after an update (the service worker keeps old URLs) --}}
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
+    <script>try { if (localStorage.getItem('ps_night') === '1' && {{ request()->routeIs('driver') ? 'true' : 'false' }}) document.documentElement.classList.add('night'); } catch (e) {}</script>
     @stack('head')
 </head>
 <body>
+@php
+    $user = auth()->user();
+    $inAdmin = $user && $user->isAdmin() && request()->routeIs('admin.*');
+    $myPage = $user ? ($user->isAdmin() ? route('admin.dashboard') : ($user->isDriver() ? route('driver') : route('passenger'))) : null;
+@endphp
+@if ($inAdmin)
+    <input type="checkbox" id="navtoggle" aria-hidden="true" tabindex="-1">
+@endif
 <header class="top">
-    <a class="brand" href="{{ route('home') }}">PASIJODA Pickup Stop System</a>
-    <nav>
-        @auth
-            @if (auth()->user()->isAdmin())
-                <a href="{{ route('admin.dashboard') }}">Admin</a>
-            @elseif (auth()->user()->isDriver())
-                <a href="{{ route('driver') }}">Driver</a>
+    @if ($inAdmin)
+        <label for="navtoggle" class="navbtn" aria-label="Admin menu">@include('partials.icon', ['ic' => 'menu'])</label>
+    @endif
+    <a class="brand" href="{{ route('home') }}">@include('partials.icon', ['ic' => 'bus', 'sz' => 30]) PASIJODA</a>
+    @guest
+        @unless (request()->routeIs('login', 'register'))
+            <a class="hlink" href="{{ route('login') }}">Log in</a>
+        @endunless
+    @endguest
+    <details class="menu">
+        <summary aria-label="Account and links">@include('partials.icon', ['ic' => 'user'])</summary>
+        <div class="panel">
+            @auth
+                <a href="{{ $myPage }}">{{ $user->isAdmin() ? 'Admin' : ($user->isDriver() ? 'Driver screen' : 'Map') }}</a>
             @else
-                <a href="{{ route('passenger') }}">Passenger</a>
-            @endif
+                <a href="{{ route('passenger') }}">Map (guest)</a>
+            @endauth
             <a href="{{ route('sus') }}">Usability survey</a>
-            {{-- 12102026 start pat Account --}}
-            <a href="{{ route('account') }}">{{ auth()->user()->name }}</a>
-            {{-- 12102026 end pat --}}
-            <form method="POST" action="{{ route('logout') }}">@csrf<button class="linkbtn" type="submit">Log out</button></form>
-        @else
-            {{-- 12102026 start pat Unified Auth --}}
-            <a href="{{ route('login') }}">Log in / Register</a>
-            {{-- 12102026 end pat --}}
-            <a href="{{ route('sus') }}">Usability survey</a>
-        @endauth
-    </nav>
+            @auth
+                {{-- 12102026 start pat Account --}}
+                <a href="{{ route('account') }}">My account ({{ $user->name }})</a>
+                {{-- 12102026 end pat --}}
+                <form method="POST" action="{{ route('logout') }}">@csrf<button class="linkbtn" type="submit">Log out</button></form>
+            @endauth
+        </div>
+    </details>
 </header>
 
-<main class="container @yield('main_class')">
-    @if (session('status'))
-        <div class="flash">{{ session('status') }}</div>
-    @endif
-    @if ($errors->any())
-        <div class="errors">
-            <ul style="margin:0;padding-left:18px">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+@if ($inAdmin)
+    <div class="shell">
+        <aside class="side">@include('admin._nav')</aside>
+        <main class="shellmain">
+            @include('partials.flash')
+            @yield('content')
+        </main>
+    </div>
+@else
+    <main class="container @yield('main_class')">
+        @include('partials.flash')
+        @yield('content')
+    </main>
+@endif
 
-    @yield('content')
-</main>
-
-<script src="{{ asset('js/common.js') }}"></script>
+<script src="{{ asset('js/common.js') }}?v={{ filemtime(public_path('js/common.js')) }}"></script>
 @stack('scripts')
 <script>
     if ('serviceWorker' in navigator) {

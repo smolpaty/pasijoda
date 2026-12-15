@@ -60,3 +60,19 @@ Resolved since PLAN: composer.json and .env.example are in the repo.
 
 ## Privacy (Q8, Q13)
 See PRIVACY_DATA.md: what is stored per passenger, retention values, and the `pickup:anonymize-passengers` command for after the study.
+
+## Dec 15 2026: revamp (approved by Patrick)
+| Topic | Decision | Status |
+|---|---|---|
+| Q17 language | English only for now. Tagalog was added then cancelled (too deep); revisit later | Decided |
+| Q18 driver use | Drivers use the phone both while moving and while stopped | Decided |
+| Q19 / Q20 devices | Participant and admin devices are low-to-mid range | Decided |
+| Q21 safety | Driver distraction and safety are out of scope | Decided |
+| Driver approval | Self-registered drivers start unapproved and cannot drive until the admin approves (Admin > Drivers). Changing the plate sets unapproved again; the same plate does not. Admin-created drivers are approved. Existing accounts stay approved (migration default) | Decided |
+| Plates | Jeepney is found by normalized plate (Vehicle::plateKey, ignores case/space/dash). The admin sees "Same jeepney as another driver" when two drivers share one | Decided |
+| Deleting a jeepney | Refused while it has study data (stop logs, runs, on-board taps, GPS positions); export or clear first on Data & admins. An empty jeepney can be deleted and its drivers are unassigned | Decided |
+| Look and feel | Teal-green, no navy, no yellow, calm by default, icon + colour + short words, press/sending/result feedback, no sound. See DESIGN.md | Decided |
+| Leaflet | Served locally from public/vendor/leaflet (scripts/get-leaflet.ps1), unpkg is the fallback | Decided |
+| Superseded Patrick edits | Patrick approved revamping the whole UI. The `//12102026 pat` theme blocks in public/css/app.css and the restyled views were replaced by the new design system; his logic edits (register, vehicle, Account) are kept | Decided |
+| UI polish | Approved scope: cleanup, Needs you card, offline chip, GPS help, form helpers, one-shot micro-feedback. Skipped: undo countdown bar (no undo window in code), map pin drop. Ideas not approved: empty states, first-time hint, install prompt, text size toggle, confirmation screen, table search, favicon, screen-awake icon | Decided |
+| Hosting | Not decided. VSCode port forwarding while building; a PHP + MySQL host with SSL for the field day. Vercel is not recommended (no persistent files, needs a community PHP runtime, Hobby is non-commercial) | Open |

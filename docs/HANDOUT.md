@@ -1,38 +1,32 @@
 # HANDOUT
-Updated: 2026-12-10 (handout now) | Account: 1 | Base commit: fd30da3 (+ docs update 01). Delivered zip: pasijoda_v02_all.zip, applied by Patrick: not yet confirmed
+Updated: 2026-12-15 | Single account (Patrick uses only this one now) | Delivered: one big zip (revamp) | Applied by Patrick: not yet
 
 ## Status
-Whole PLAN (C1-C19) is written in code in one delivery (pasijoda_v02_all.zip). It passed `php -l`, `node --check`, a Node stop-detector test, a pure-PHP test of DirectionService / splitAtTurnaround / DemandService (5 tests pass) and a split of the real 1019-point route. **Laravel itself was never run** (no vendor here): migrations, Blade views, controllers and the feature tests are unverified until Patrick runs them.
+The revamp plus the UI polish batch is built and sandbox-tested: driver approval, jeepney-delete block, same-plate note, new design system on every page (DESIGN.md), local Leaflet script, cleanup, docs. Sandbox: `php -l`, `node --check`, `view:cache`, `php artisan test` (46 passed), and a browser run of register driver -> approval -> driver screen -> counter -> passenger waiting and cancel. **Not tested on a real phone, real GPS or a live map** (the sandbox has no map tiles or GPS).
 
 ## Next task
-1. Patrick applies the zip, runs `php artisan migrate`, then `php artisan pickup:split-route --dry`, checks the turnaround on a map, then `php artisan pickup:split-route`.
-2. Run `php artisan test`; fix what fails (paste command + error lines only).
-3. Click through admin (route, settings, runs, stops, calibration), driver and passenger pages on localhost; fix errors.
-4. Then: classmates confirm Working rules (DECISIONS.md), pilot drive to tune the initial values (SETTINGS.md), HTTPS (HOSTING.md), lock settings before the formal evaluation.
+1. Patrick applies the zip (steps in the delivery message), runs `php artisan migrate`, `php artisan view:cache`, `php artisan test` (expect 46 passed) and `scripts\get-leaflet.ps1`.
+2. Click through the checklist: login/register, driver approval, driver screen, passenger waiting, admin Drivers, jeepney delete block, route page, settings lock.
+3. Report only the errors (command + error lines).
+4. Then push the whole project to GitHub.
 
-## Pending small changes
-- Leaflet and markercluster still load from unpkg.com (first load needs internet; the service worker keeps a copy afterwards). Vendoring needs the files downloaded into public/vendor, then edit the 5 view/layout references.
-- FT-01..09 / S1..S5 numbering: paper tables not available to the AI. Tests are named by rule. Map them when the paper tables are shared.
-- The 3 existing test accounts' password is still the old "password" (seeder no longer sets it; change in admin or re-seed on a fresh DB).
+## Pending
+- PD11 FT-01..09 / S1..S5 names: paper tables not available; tests are named by rule.
+- PD12 HTTPS and hosting (HOSTING.md): open. Phones need HTTPS for GPS.
+- Classmates confirm Working rules (DECISIONS.md); retention periods; consent wording; baseline run decision.
+- Pilot drive to tune the untuned initial values (SETTINGS.md); lock settings before the formal evaluation.
+- Real one-direction route files (optional; replaces the split halves).
+- Leftover unused DB columns `type`, `nearest_m` on stop_logs and table `onboard_events` (from add_auto_stops migration): never read by code, harmless.
 
-## Open questions for Patrick (default in brackets)
-1. After split, are the direction names right? Auto names are "Toward Bayan" / "Toward Paliparan" by which end is nearer map_center. Rename on Admin > Route. [keep auto]
-2. Is the 1019-point route the real route? Patrick said yes (classmate's work). Two real one-direction files, when available, replace the split halves (Admin > Route > Import, target 1 / 2).
-
-## Left in the PLAN (nothing more the AI can build without input)
-- Patrick: apply zip, migrate, split route, run tests, click through pages, report errors (Next task 1-3).
-- Patrick + classmates: confirm Working rules (DECISIONS.md), give retention periods, baseline/record-only run decision, consent wording.
-- Patrick: HTTPS for phones (HOSTING.md), pilot drive to tune initial values, then lock settings.
-- Patrick: download Leaflet 1.9.4 + markercluster 1.5.3 into public/vendor so the AI can switch the 5 references off unpkg.
-- Classmates: paper tables with FT-01..09 / S1..S5 so tests can be renamed; real one-direction route files (optional, replaces the split).
-
-## Blockers
-None in code. Waiting on classmates for the confirmations in DECISIONS.md.
+## UI polish batch (15 Dec, approved by Patrick)
+Done: duplicate login line removed; (i) detail links; passenger direction label hidden; driver status line merged; admin intros collapsed; dashboard "Needs you" card and clickable stats; offline chip; GPS help; password Show/Hide, capital plates, errors under fields; Account approval badge; counter bump, STOP pulse, button rise, success fade, grey placeholders, Approve row flash. Fixed after screenshots: admin Drivers and Jeepneys tables now stack on phones; passenger map no longer hides the jeepney list.
+Not done on purpose: undo countdown bar (the code has no undo time window, only a dismiss); map pin drop (cannot be seen in the sandbox).
 
 ## Known risks
-- Untuned initial values: stop_slow_speed_ms 3, stop_move_m 6, stop_window_s 5, stop_min_s 5, stop_resume_m 12, terminal_radius_m 100, moved_away_* , travel_together_*, detection_radius_m 40, gps_max_accuracy_m 40. Use Admin > Test runs (observer taps "it stopped now") and Admin > Calibration.
+- Untuned initial values: stop_slow_speed_ms 3, stop_move_m 6, stop_window_s 5, stop_min_s 5, stop_resume_m 12, terminal_radius_m 100, moved_away_*, travel_together_*, detection_radius_m 40, gps_max_accuracy_m 40.
 - travel_together confirms a pickup without requiring an on-board +1 (deviation from PLAN 7.1; Working rule).
-- Offline: stop start/end and on-board taps are queued per item with their own ids; a long offline spell with GPS batches fills phone storage slowly (each batch ~1 KB).
+- Offline queues fill phone storage slowly (each GPS batch about 1 KB).
+- Driver approval: an existing driver stays approved after the migration; a driver who changes the plate must be approved again.
 
 ## Last session
-Implemented all of PLAN in code: migration plan_alignment (two lines, closing data, history, runs, stop log fields), two-line routing + direction from GPS, lazy expiry, zero demand rule, stop classification, pickup detection, auto +1 with undo, batched GPS, stop detector (public/js/stopdetect.js), admin runs/calibration/settings lock/route split, privacy command, tests, docs.
+Revamp: A1 backend fixes (approval, delete block, plate lookup), A2 cleanup (dead view, duplicate Leaflet includes, plate lookup), new design system and UI on every page, docs (DESIGN, DECISIONS, HANDOUT, SETTINGS, MAP), tests (DriverAccessTest, 10 tests). Older handouts are in HISTORY.md.

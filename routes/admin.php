@@ -20,6 +20,7 @@ Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function
     Route::get('/drivers', [AdminController::class, 'drivers'])->name('drivers');
     Route::post('/drivers', [AdminController::class, 'driverStore'])->name('drivers.store');
     Route::put('/drivers/{user}', [AdminController::class, 'driverUpdate'])->name('drivers.update');
+    Route::post('/drivers/{user}/approve', [AdminController::class, 'driverApprove'])->name('drivers.approve');   //15122026 ai
     Route::delete('/drivers/{user}', [AdminController::class, 'driverDestroy'])->name('drivers.destroy');
 
     Route::get('/stops', [AdminController::class, 'stops'])->name('stops');

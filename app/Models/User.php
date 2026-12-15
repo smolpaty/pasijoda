@@ -14,11 +14,11 @@ class User extends Authenticatable
     public const ROLE_DRIVER = 'driver';
     public const ROLE_ADMIN = 'admin';
 
-    protected $fillable = ['name', 'email', 'password', 'role', 'vehicle_id'];
+    protected $fillable = ['name', 'email', 'password', 'role', 'vehicle_id', 'approved'];
 
     protected $hidden = ['password', 'remember_token'];
 
-    protected $casts = ['email_verified_at' => 'datetime'];
+    protected $casts = ['email_verified_at' => 'datetime', 'approved' => 'boolean'];
 
     public function vehicle(): BelongsTo
     {
@@ -37,6 +37,12 @@ class User extends Authenticatable
         return $this->vehicle_id && Run::activeFor((int) $this->vehicle_id) !== null;
     }
     //12102026 end pat
+
+    /** A driver may send positions only when the admin approved the account and a jeepney is assigned. */
+    public function canDrive(): bool
+    {
+        return $this->isDriver() && $this->approved && $this->vehicle_id !== null;
+    }
 
     public function isAdmin(): bool
     {

@@ -9,12 +9,18 @@
   try { chosenLine = parseInt(localStorage.getItem('ps_line'), 10) || null; } catch (e) { /* none */ }
 
   const iso = (ms) => new Date(ms).toISOString();
-  const setMsg = (t, kind) => { const m = $('msg'); m.textContent = t || ''; m.className = 'msg ' + (kind || ''); };
-  const setNet = (ok) => { const n = $('net'); n.textContent = ok ? 'Online' : 'Offline'; n.className = 'badge ' + (ok ? 'ok' : 'warn'); };
-  const queued = () => { const q = PS.queueSize(); $('queued').textContent = q ? q + ' update(s) waiting to be sent' : ''; };
+  let msgT = null;
+  // fade = true: a success message from a button press clears itself after 4 s. State messages stay.
+  const setMsg = (t, kind, fade) => {
+    const m = $('msg'); clearTimeout(msgT);
+    m.textContent = t || ''; m.className = 'msg ' + (kind || '');
+    if (fade && t) msgT = setTimeout(() => { m.classList.add('fade'); msgT = setTimeout(() => { m.textContent = ''; m.className = 'msg'; }, 200); }, 4000);
+  };
+  const setNet = (ok) => PS.setNet(ok);
+  const queued = () => PS.setNet();
 
   function onPos(p) {
-    $('gps').textContent = 'GPS ±' + Math.round(p.accuracy) + ' m';
+    $('gps').textContent = 'GPS ±' + Math.round(p.accuracy) + ' m'; PS.gpsHelp($('gps-help'), null);
     if (map) {
       const ll = [p.lat, p.lng];
       if (!meMarker) { meMarker = L.marker(ll, { icon: PS.icon('🧍', 'me') }).addTo(map); meCircle = L.circle(ll, { radius: p.accuracy, weight: 1, opacity: 0.4 }).addTo(map); }
@@ -143,7 +149,8 @@
       waiting = true;
       fixBuf = [];
       PS.keepAwake();
-      setMsg(r.sent ? 'You are marked as waiting.' : 'No connection. Your waiting status will be sent when you are online.', r.sent ? 'ok' : 'warn');
+      setMsg(r.sent ? 'You are marked as waiting.' : 'No connection. Your waiting status will be sent when you are online.', r.sent ? 'ok' : 'warn', r.sent);
+      PS.buzz(60);
       $('btn-wait').hidden = true; $('btn-cancel').hidden = false;
       tick();
     } catch (e) {
@@ -163,7 +170,7 @@
     try { await PS.api('DELETE', '/api/waiting'); } catch (e) { /* the server expires it if this fails */ }
     waiting = false; fixBuf = [];
     $('btn-wait').hidden = false; $('btn-cancel').hidden = true;
-    setMsg('Waiting cancelled.', 'ok');
+    setMsg('Waiting cancelled.', 'ok', true);
     tick();
   }
 
@@ -171,7 +178,7 @@
     try {
       await PS.api('POST', '/api/waiting/picked-up');
       waiting = false; fixBuf = [];
-      setMsg('Thank you. You are marked as picked up.', 'ok');
+      setMsg('Thank you. You are marked as picked up.', 'ok', true);
     } catch (e) { setMsg(e.network ? 'No connection. Try again when online.' : e.message, 'warn'); }
     tick();
   }
@@ -184,13 +191,12 @@
   document.addEventListener('DOMContentLoaded', async () => {
     const route = await PS.loadRoute();
     map = PS.makeMap('map', route);
-    PS.fixListeners.push(() => {});
-    PS.startGps(onPos, (e) => { $('gps').textContent = 'No GPS'; setMsg(e.message || 'Location is not available. Please allow location access.', 'warn'); });
-    $('btn-wait').addEventListener('click', () => startWaiting(false));
-    $('btn-cancel').addEventListener('click', cancelWaiting);
-    $('btn-pickedup').addEventListener('click', pickedUp);
-    $('btn-board-yes').addEventListener('click', pickedUp);
-    $('btn-board-no').addEventListener('click', stillWaiting);
+    PS.startGps(onPos, (e) => { $('gps').textContent = 'No GPS'; PS.gpsHelp($('gps-help'), e || {}); });
+    $('btn-wait').addEventListener('click', () => PS.busy($('btn-wait'), () => startWaiting(false), 'Sending...'));
+    $('btn-cancel').addEventListener('click', () => PS.busy($('btn-cancel'), cancelWaiting, 'Cancelling...'));
+    $('btn-pickedup').addEventListener('click', () => PS.busy($('btn-pickedup'), pickedUp, 'Sending...'));
+    $('btn-board-yes').addEventListener('click', () => PS.busy($('btn-board-yes'), pickedUp));
+    $('btn-board-no').addEventListener('click', () => PS.busy($('btn-board-no'), stillWaiting));
     $('line').addEventListener('change', (e) => {
       chosenLine = parseInt(e.target.value, 10) || null;
       try { if (chosenLine) localStorage.setItem('ps_line', String(chosenLine)); else localStorage.removeItem('ps_line'); } catch (x) { /* none */ }

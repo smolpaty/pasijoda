@@ -50,6 +50,7 @@ class AuthController extends Controller
             'password' => Hash::make($data['password']),
             'role' => $data['role'] === 'driver' ? User::ROLE_DRIVER : User::ROLE_PASSENGER,
             'vehicle_id' => $data['role'] === 'driver' ? Vehicle::findOrCreateByPlate($data['plate'])->id : null,
+            'approved' => $data['role'] !== 'driver',   //15122026 ai: a driver waits for admin approval
         ]);
         Auth::login($user);
         $request->session()->regenerate();

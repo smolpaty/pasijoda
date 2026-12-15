@@ -2,7 +2,6 @@
 @section('title', 'SUS results')
 
 @section('content')
-    @include('admin._nav')
     <h2>System Usability Scale results</h2>
 
     <div class="grid stats">

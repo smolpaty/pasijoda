@@ -23,17 +23,23 @@ class Vehicle extends Model
         return strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $plate));
     }
 
-    /** Find the jeepney with this plate (ignoring case, spaces and dashes) or create it with the default capacity. */
-    public static function findOrCreateByPlate(string $plate): self
+    /** The jeepney with this plate, ignoring case, spaces and dashes, or null. */
+    public static function findByPlate(string $plate): ?self
     {
-        $display = strtoupper(trim(preg_replace('/\s+/', ' ', $plate)));
-        $key = self::plateKey($display);
+        $key = self::plateKey($plate);
         foreach (static::all(['id', 'plate']) as $v) {
             if (self::plateKey($v->plate) === $key) {
-                return static::findOrFail($v->id);
+                return static::find($v->id);
             }
         }
-        return static::create(['plate' => $display])->fresh();
+        return null;
+    }
+
+    /** Find the jeepney with this plate or create it with the default capacity. */
+    public static function findOrCreateByPlate(string $plate): self
+    {
+        return static::findByPlate($plate)
+            ?? static::create(['plate' => strtoupper(trim(preg_replace('/\s+/', ' ', $plate)))])->fresh();
     }
     //12102026 end pat
 

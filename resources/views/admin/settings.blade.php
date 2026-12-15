@@ -2,9 +2,10 @@
 @section('title', 'Settings')
 
 @section('content')
-    @include('admin._nav')
     <h2>Settings</h2>
-    <p class="muted">Design values. The thesis defines them in Chapter 3; the numbers are starting values. Values marked "initial" are untuned and need a pilot drive.</p>
+    <details class="how"><summary>How this works</summary>
+        <p class="muted mt0">Design values. The thesis defines them in Chapter 3; the numbers are starting values. Values marked "initial" are untuned and need a pilot drive.</p>
+    </details>
 
     @php
         $groups = [

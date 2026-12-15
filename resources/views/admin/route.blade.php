@@ -2,11 +2,10 @@
 @section('title', 'Route')
 
 @push('head')
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    @include('partials.leaflet', ['part' => 'css', 'cluster' => false])
 @endpush
 
 @section('content')
-    @include('admin._nav')
     <h2>Established route</h2>
 
     @php $loaded = collect($routes)->filter(fn ($r) => !$r->isEmpty()); @endphp
@@ -73,11 +72,11 @@
 
 @if ($loaded->isNotEmpty())
 @push('scripts')
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    @include('partials.leaflet', ['part' => 'js', 'cluster' => false])
     <script>
         (function () {
             var lines = @json(collect($routes)->map(fn ($r) => array_map(fn ($p) => [$p['lat'], $p['lng']], $r->points()))->all());
-            var colors = { 1: '#1f3a5f', 2: '#c0392b' };
+            var colors = { 1: '#0b6b63', 2: '#6a4fb3' };
             var map = L.map('map', { inertia: false, maxBoundsViscosity: 1.0 });
             L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
             var bounds = null;

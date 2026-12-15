@@ -1,6 +1,7 @@
 {{-- 12102026 start pat Account --}}
 @extends('layouts.app')
 @section('title', 'My account')
+@section('inline_errors', 'plate,current_password,password')
 
 @section('content')
     <div class="card narrow">
@@ -11,19 +12,19 @@
             <form method="POST" action="{{ route('account.vehicle') }}">
                 @csrf
                 <label for="plate">Plate number</label>
-                <input id="plate" type="text" name="plate" value="{{ old('plate', auth()->user()->vehicle?->plate) }}" required maxlength="20">
+                <input id="plate" type="text" name="plate" value="{{ old('plate', auth()->user()->vehicle?->plate) }}" required maxlength="20" autocapitalize="characters" class="plate @error('plate') is-bad @enderror">
+                @include('partials.error', ['name' => 'plate'])
+                <p class="muted">{{-- 15122026 ai --}}If you change your jeepney, the admin must approve it again before you can drive.
+                    Status: <span class="badge {{ auth()->user()->approved ? 'ok' : 'warn' }}">{{ auth()->user()->approved ? 'Approved' : 'Waiting for approval' }}</span></p>
                 <p><button class="btn" type="submit">Save jeepney</button></p>
             </form>
         @endif
         <h3>Change password</h3>
         <form method="POST" action="{{ route('account.password') }}">
             @csrf
-            <label for="current_password">Current password</label>
-            <input id="current_password" type="password" name="current_password" required>
-            <label for="password">New password (at least 8 characters)</label>
-            <input id="password" type="password" name="password" required>
-            <label for="password_confirmation">Confirm new password</label>
-            <input id="password_confirmation" type="password" name="password_confirmation" required>
+            @include('partials.password', ['id' => 'current_password', 'name' => 'current_password', 'label' => 'Current password', 'auto' => 'current-password'])
+            @include('partials.password', ['id' => 'password', 'name' => 'password', 'label' => 'New password (at least 8 characters)', 'auto' => 'new-password'])
+            @include('partials.password', ['id' => 'password_confirmation', 'name' => 'password_confirmation', 'label' => 'Confirm new password', 'auto' => 'new-password'])
             <p><button class="btn" type="submit">Change password</button></p>
         </form>
     </div>

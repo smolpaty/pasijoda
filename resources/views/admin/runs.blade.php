@@ -3,9 +3,10 @@
 @section('main_class', 'wide')
 
 @section('content')
-    @include('admin._nav')
     <h2>Test runs</h2>
-    <p class="muted">A run is one trip. In <strong>advice</strong> mode the driver sees STOP / CONTINUE. In <strong>record</strong> mode the advice is hidden and the system only records stops (the control condition). Tap a scenario at its start and end so the stops in between are tagged S1 to S5.</p>
+    <details class="how"><summary>How this works</summary>
+        <p class="muted mt0">A run is one trip. In <strong>advice</strong> mode the driver sees STOP / CONTINUE. In <strong>record</strong> mode the advice is hidden and the system only records stops (the control condition). Tap a scenario at its start and end so the stops in between are tagged S1 to S5.</p>
+    </details>
     @if ($locked)<p><strong>Settings are locked</strong> (evaluation mode).</p>@endif
 
     <div class="card">

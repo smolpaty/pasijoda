@@ -16,8 +16,10 @@ class DriverApiController extends Controller
 
     private function vehicle(Request $request): Vehicle
     {
-        $vehicle = $request->user()->vehicle;
-        abort_unless($vehicle, 422, 'No jeepney is assigned to this driver. Ask the admin.');
+        $user = $request->user();
+        abort_unless($user->approved, 403, 'Your account is waiting for admin approval.');   //15122026 ai
+        $vehicle = $user->vehicle;
+        abort_unless($vehicle, 422, 'No jeepney is assigned to your account. Enter your plate number under Account, or ask the admin.');
         return $vehicle;
     }
 

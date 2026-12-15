@@ -3,9 +3,9 @@
 @section('title', 'Data and admins')
 
 @section('content')
-    @include('admin._nav')
     <h2>Clear test data</h2>
-    <p class="muted">Use before the formal evaluation. This cannot be undone. @if ($locked)<strong>Settings are locked, so clearing is blocked.</strong>@endif</p>
+    <p class="muted">Use before the formal evaluation. This cannot be undone.</p>
+    @if ($locked)<div class="stale-note" role="status"><strong>Settings are locked, so clearing is blocked.</strong></div>@endif
     <div class="card">
         @foreach ([
             'stops' => 'Stop logs',
@@ -18,7 +18,7 @@
                 <input type="hidden" name="what" value="{{ $key }}">
                 <input type="hidden" name="confirm" value="DELETE">
                 <span style="min-width:280px">{{ $label }} ({{ $counts[$key] }} {{ $key === 'history' ? 'waiting records' : 'rows' }})</span>
-                <button class="btn small amber" type="submit">Clear</button>
+                <button class="btn small danger" type="submit">Clear</button>
             </form>
         @endforeach
     </div>
@@ -34,7 +34,7 @@
                     <td>{{ $a->email }}</td>
                     <td>
                         @if ($a->id !== auth()->id())
-                            <form method="POST" action="{{ route('admin.tools.admins.destroy', $a) }}" onsubmit="return confirm('Delete this admin account?')">@csrf @method('DELETE')<button class="btn small amber" type="submit">Delete</button></form>
+                            <form method="POST" action="{{ route('admin.tools.admins.destroy', $a) }}" onsubmit="return confirm('Delete this admin account?')">@csrf @method('DELETE')<button class="btn small danger" type="submit">Delete</button></form>
                         @else
                             <span class="muted">you</span>
                         @endif

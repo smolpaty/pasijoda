@@ -1,17 +1,20 @@
-{{-- 12102026 start pat Unified Auth --}}
+{{-- Start screen: who are you? (restyled 15122026; was 12102026 pat Unified Auth) --}}
 @extends('layouts.app')
+@section('title', 'PASIJODA')
+@section('main_class', 'app')
 
 @section('content')
-    <div class="hero">
-        <h1>PASIJODA Pickup Stop System</h1>
-        <p class="muted">Dasmariñas Bayan–Paliparan route. Passengers indicate that they are waiting, and drivers see where passengers are waiting.</p>
+    <h2 class="center" style="margin-top:6px">Who are you?</h2>
+    <div class="tiles">
+        <a class="tile" href="{{ route('passenger') }}">
+            <span class="circle">@include('partials.icon', ['ic' => 'pin', 'sz' => 56])</span>
+            <b>Commuter</b>
+            <span>See jeepneys and say you are waiting. No account needed.</span>
+        </a>
+        <a class="tile" href="{{ route('login', ['role' => 'driver']) }}">
+            <span class="circle">@include('partials.icon', ['ic' => 'wheel', 'sz' => 56])</span>
+            <b>Driver</b>
+            <span>Log in or create a driver account.</span>
+        </a>
     </div>
-
-    <div class="card narrow">
-        <h3>Just riding?</h3>
-        <p>Mark that you are waiting and see how far an approaching jeepney is. No account is needed.</p>
-        <p class="mb0"><a class="btn green" href="{{ route('passenger') }}">Continue as guest</a></p>
-    </div>
-    <p class="center muted">Drivers, administrators and passengers with an account: use <strong>Log in / Register</strong> at the top.</p>
 @endsection
-{{-- 12102026 end pat --}}

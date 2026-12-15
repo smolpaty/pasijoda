@@ -3,9 +3,10 @@
 @section('main_class', 'wide')
 
 @section('content')
-    @include('admin._nav')
     <h2>Stop detection calibration</h2>
-    <p class="muted">Pick a recorded run. The page replays its GPS trail with the values below and compares the detected stops with the observer notes ("it stopped now" taps). Change the values, press Replay, and when the match is good copy them to the Settings page.</p>
+    <details class="how"><summary>How this works</summary>
+        <p class="muted mt0">Pick a recorded run. The page replays its GPS trail with the values below and compares the detected stops with the observer notes ("it stopped now" taps). Change the values, press Replay, and when the match is good copy them to the Settings page.</p>
+    </details>
 
     <div class="card">
         <div class="row">

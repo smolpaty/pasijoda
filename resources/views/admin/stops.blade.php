@@ -3,7 +3,6 @@
 @section('main_class', 'wide')
 
 @section('content')
-    @include('admin._nav')
     <h2>Stop logs</h2>
 
     <div class="card">

@@ -16,8 +16,9 @@
     demand_ahead: 'There is a waiting passenger ahead and there is room on board.',
   };
 
-  const setNet = (ok) => { const n = $('net'); n.textContent = ok ? 'Online' : 'Offline'; n.className = 'badge ' + (ok ? 'ok' : 'warn'); };
-  const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) { /* not available */ } };
+  const setNet = (ok) => PS.setNet(ok);
+  const showOnBoard = () => { const el = $('onboard'); if (el.textContent !== String(onBoard)) { el.textContent = onBoard; PS.bump(el); } };
+  const buzz = () => PS.buzz(25);
   const clock = (sec) => String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
   const say = (text, kind) => { const m = $('msg'); m.textContent = text || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); };
   const iso = (sec) => new Date(sec * 1000).toISOString();
@@ -111,15 +112,18 @@
     $('line-info').textContent = s.vehicle.line_name ? 'Direction: ' + s.vehicle.line_name : 'Direction not known yet. Keep driving along the route.';
     $('run-info').textContent = s.run ? 'Run #' + s.run.id + ' (' + s.run.mode + ' mode)' : '';
 
-    if (gpsOff) { setBanner('bad', 'GPS OFF', 'Turn on location access so passengers can see you.'); shownAction = 'GPS_OFF'; }
+    if (gpsOff) { setBanner('bad', 'GPS OFF', 'Phone Settings: turn Location On. Then reload this page and tap Allow.'); shownAction = 'GPS_OFF'; }
     else if (!adviceVisible) { setBanner('go', 'RECORDING', 'Advice is hidden during this run. Stops are recorded automatically.'); shownAction = 'HIDDEN'; }
     else if (r.reason === 'no_position' && hasPos) { setBanner('warn', 'OFF ROUTE', 'Your last position is not on the established route.'); shownAction = 'OFF_ROUTE'; }
     else if (r.reason === 'no_position') { setBanner('warn', 'WAITING FOR GPS', REASONS.no_position); shownAction = 'NO_GPS'; }
     else if (r.reason === 'direction_unknown') { setBanner('warn', 'DIRECTION?', 'Your direction of travel is not known yet. Keep driving along the route.'); shownAction = 'NO_DIRECTION'; }
     else {
+      const becameStop = r.action === 'STOP' && shownAction !== 'STOP';
+      if (becameStop) PS.buzz([60, 40, 60]);   // short double buzz when STOP appears (extra, never the only signal)
       shownAction = r.action;
       setBanner(r.action === 'STOP' ? 'stop' : 'go', r.action,
         r.action === 'STOP' && r.distance_m != null ? 'Nearest waiting passenger is ' + PS.fmtDist(r.distance_m) + ' ahead.' : (REASONS[r.reason] || ''));
+      if (becameStop) PS.bump($('banner'), 'pulse');   // one pulse, no loop
     }
 
     const age = s.vehicle.age_s;
@@ -132,7 +136,7 @@
     onBoard = s.vehicle.on_board; capacity = s.vehicle.capacity;
     $('n-ahead').textContent = adviceVisible ? s.n_ahead : '-';
     $('n-route').textContent = adviceVisible ? s.n_route : '-';
-    $('onboard').textContent = onBoard;
+    showOnBoard();
     $('capacity').textContent = capacity;
     $('crem').textContent = s.vehicle.c_rem;
     $('stat-free').classList.toggle('full', s.vehicle.c_rem <= 0);
@@ -206,7 +210,7 @@
     clearTimeout(timer);
     await sendFixes();
     await refresh();
-    const q = PS.queueSize(); $('queued').textContent = q ? q + ' update(s) waiting to be sent' : '';
+    PS.setNet();   // refresh the chip with the queue size
     timer = setTimeout(tick, sync * 1000);
   }
 
@@ -219,7 +223,7 @@
       if (!r.sent) {
         // offline: show the expected number now; the server applies it when the phone reconnects
         onBoard = change.on_board != null ? change.on_board : Math.max(0, Math.min(capacity, onBoard + (change.delta || 0)));
-        $('onboard').textContent = onBoard;
+        showOnBoard();
         say('No connection. The change is saved and will be sent.', 'warn');
       } else { say('', ''); refresh(); }
     } catch (e) { say(e.message, 'warn'); }
@@ -242,9 +246,8 @@
     PS.startGps((p) => {
       $('gps').textContent = 'GPS ±' + Math.round(p.accuracy) + ' m'; $('gps').className = 'badge ok';
       if (gpsOff) { gpsOff = false; if (lastState) render(lastState); }
-    }, () => {
+    }, (e) => {
       $('gps').textContent = 'No GPS'; $('gps').className = 'badge warn';
-      say('Location is not available. Please allow location access.', 'warn');
       if (!gpsOff) { gpsOff = true; if (lastState) render(lastState); }
     });
     PS.keepAwake();
@@ -263,18 +266,18 @@
     $('btn-undo').addEventListener('click', async () => {
       const id = parseInt($('btn-undo').dataset.id, 10);
       if (!id) return;
-      buzz();
       undoDismissed = id;
+      await PS.busy($('btn-undo'), async () => {
+        if (await post('/api/driver/on-board/undo', { event_id: id }, 'The automatic +1 was removed.')) refresh();
+      });
       $('auto-note').hidden = true;
-      if (await post('/api/driver/on-board/undo', { event_id: id }, 'The automatic +1 was removed.')) refresh();
     });
     $('btn-undo-ok').addEventListener('click', () => {
       const id = parseInt($('btn-undo').dataset.id, 10);
       undoDismissed = id || undoDismissed;
       $('auto-note').hidden = true;
     });
-    $('btn-stop-start').addEventListener('click', async () => {
-      buzz();
+    $('btn-stop-start').addEventListener('click', () => PS.busy($('btn-stop-start'), async () => {
       const p = PS.pos;
       const uid = PS.uid('man');
       const r = await post('/api/driver/stop/start', {
@@ -282,14 +285,18 @@
         source: 'manual', client_uid: uid, rec_shown: adviceVisible ? shownAction : 'HIDDEN',
       }, 'Stop started.');
       if (r) refresh();
-    });
-    $('btn-stop-end').addEventListener('click', async () => {
-      buzz();
+    }));
+    $('btn-stop-end').addEventListener('click', () => PS.busy($('btn-stop-end'), async () => {
       const r = await post('/api/driver/stop/end', { ended_at: new Date().toISOString() });
       if (r) {
         say('Stop ended after ' + clock(r.duration_s || 0) + (r.picked_up ? '. Picked up: ' + r.picked_up + ' waiting passenger(s).' : '.'), 'ok');
         refresh();
       }
+    }));
+    // Night mode (driver screen only): dark colours for night driving. Remembered on this phone.
+    $('btn-night').addEventListener('click', () => {
+      const on = document.documentElement.classList.toggle('night');
+      try { localStorage.setItem('ps_night', on ? '1' : '0'); } catch (e) { /* not available */ }
     });
 
     tick();

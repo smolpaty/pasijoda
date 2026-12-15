@@ -1,6 +1,6 @@
-{{-- 12102026 start pat Unified Auth --}}
-<div class="row mb-m">
-    <a class="btn small {{ request()->routeIs('login') ? '' : 'grey' }}" href="{{ route('login') }}">Log in</a>
-    <a class="btn small {{ request()->routeIs('register') ? '' : 'grey' }}" href="{{ route('register') }}">Register</a>
+{{-- Log in | Create account switch, shown on both auth pages (restyled 15122026; was 12102026 pat Unified Auth) --}}
+@php $roleQ = request('role') === 'driver' ? ['role' => 'driver'] : []; @endphp
+<div class="seg">
+    <a class="{{ request()->routeIs('login') ? 'on' : '' }}" href="{{ route('login', $roleQ) }}">Log in</a>
+    <a class="{{ request()->routeIs('register') ? 'on' : '' }}" href="{{ route('register', $roleQ) }}">Create account</a>
 </div>
-{{-- 12102026 end pat --}}

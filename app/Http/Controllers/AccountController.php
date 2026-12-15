@@ -22,10 +22,16 @@ class AccountController extends Controller
         if ($user->hasOpenRun()) {
             return back()->withErrors(['plate' => 'A test run is still open for your jeepney. Ask the admin to end it first.']);
         }
-        $user->vehicle_id = \App\Models\Vehicle::findOrCreateByPlate($data['plate'])->id;
+        $newId = \App\Models\Vehicle::findOrCreateByPlate($data['plate'])->id;
+        if ((int) $newId === (int) $user->vehicle_id) {
+            return back()->with('status', 'That is already your jeepney.');
+        }
+        //15122026 ai: a changed jeepney must be approved again
+        $user->vehicle_id = $newId;
+        $user->approved = false;
         $user->save();
 
-        return back()->with('status', 'Jeepney updated.');
+        return back()->with('status', 'Jeepney changed. The admin must approve it before you can drive.');
     }
     //12102026 end pat
 

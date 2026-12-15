@@ -1,5 +1,5 @@
 # SETTINGS
-State after the Dec 10 2026 delivery. Source of defaults: config/pickup.php. Editable keys: Setting::KEYS (Admin > Settings). Status: Decided / Working rule / Initial value (untuned: needs a pilot drive).
+State after the Dec 15 2026 revamp (no setting added or changed). Source of defaults: config/pickup.php. Editable keys: Setting::KEYS (Admin > Settings). Status: Decided / Working rule / Initial value (untuned: needs a pilot drive).
 
 ## Values
 | Key | Default | Status | Meaning |
@@ -40,3 +40,6 @@ The 11 original ones (2026_10_17 ... plus Laravel defaults) and 2026_12_10_00000
 
 ## Route
 The dump holds one 1019-point out-and-back loop (16.04 km). Turnaround at point 482 (14.3284504, 120.9329416); halves 7881 m and 8157 m. `pickup:split-route` (or Admin > Route > Split) makes line 1 (start to turnaround) and line 2 (back). Lines share most roads; direction is decided from GPS movement and the passenger confirms theirs.
+
+Dec 15 2026: 2026_12_15_000001_add_approved_to_users (users.approved boolean, default true, so existing accounts stay approved; self-registered drivers are saved with approved = false).
+Leaflet: run `powershell -ExecutionPolicy Bypass -File scripts\get-leaflet.ps1` once to fill public/vendor/leaflet (tracked in git).

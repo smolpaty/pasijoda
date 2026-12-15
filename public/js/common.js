@@ -118,6 +118,28 @@
       { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   });
 
+  // ---- feedback helpers (docs/DESIGN.md) ------------------------------------
+  PS.netOk = true;
+  PS.setNet = function (ok) {   // one chip: Online / Online - sending N / Offline - N saved
+    if (ok !== undefined) PS.netOk = ok;
+    const n = document.getElementById('net'); if (!n) return;
+    const q = PS.queueSize();
+    n.textContent = PS.netOk ? (q ? 'Online \u00b7 sending ' + q : 'Online') : (q ? 'Offline \u00b7 ' + q + ' saved' : 'Offline');
+    n.className = 'badge ' + (PS.netOk && !q ? 'ok' : 'warn');
+  };
+  PS.bump = function (el, cls) {   // one short pulse; restarts if already running
+    if (!el) return; cls = cls || 'bump';
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  };
+  PS.gpsHelp = function (el, err) {   // plain two-step help when location is off; err null hides it
+    if (!el) return;
+    if (!err) { el.hidden = true; return; }
+    el.innerHTML = window.isSecureContext === false
+      ? '<b>This page must open with https.</b> Ask the admin for the secure link.'
+      : '<b>Location is off.</b><ol class="steps"><li>Open your phone Settings and turn Location <b>On</b>.</li><li>Come back here, reload the page and tap <b>Allow</b>.</li></ol>';
+    el.hidden = false;
+  };
+
   // ---- route + map --------------------------------------------------------
   PS.loadRoute = async function () {
     try {
@@ -129,7 +151,7 @@
     }
   };
 
-PS.LINE_COLORS = { 1: '#1f3a5f', 2: '#c0392b' };
+PS.LINE_COLORS = { 1: '#0b6b63', 2: '#6a4fb3' };   // same as --line1 / --line2 in app.css
 
 PS.makeMap = function (elId, route) {
   const center = (route && route.center) || [14.3294, 120.9367];
@@ -170,5 +192,29 @@ PS.makeMap = function (elId, route) {
     else marker.bindTooltip(text, { permanent: true, direction: 'top', offset: [0, -18], className: cls, opacity: 1 });
   };
 
-  PS.icon = (emoji, cls) => L.divIcon({ html: '<div class="pin ' + (cls || '') + '">' + emoji + '</div>', className: '', iconSize: [34, 34], iconAnchor: [17, 17] });
+  // Map pins are small inline SVGs (no emoji fonts, no images). cls: jeep | wait | behind | me. The first argument is kept for old callers.
+  const PIN_SVG = {
+    jeep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M3 11h18M7 20v-3M17 20v-3"/></svg>',
+    wait: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  };
+  PS.icon = (_legacy, cls) => {
+    const kind = (cls || '').split(' ')[0];
+    const me = kind === 'me';
+    const size = me ? 22 : 38;
+    return L.divIcon({ html: '<div class="pin ' + (cls || '') + '">' + (me ? '' : (PIN_SVG[kind] || PIN_SVG.wait)) + '</div>', className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
+  };
+
+  // ---- feedback: every press shows a result -------------------------------
+  PS.buzz = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms || 30); } catch (e) { /* not available */ } };
+  // Runs fn() while the button shows a spinner and cannot be pressed twice. The button is restored afterwards.
+  PS.busy = async function (btn, fn, label) {
+    if (!btn || btn.classList.contains('busy')) return;
+    const html = btn.innerHTML;
+    btn.classList.add('busy');
+    btn.setAttribute('aria-busy', 'true');
+    if (label) btn.textContent = label;
+    PS.buzz(20);
+    try { return await fn(); }
+    finally { btn.classList.remove('busy'); btn.removeAttribute('aria-busy'); btn.innerHTML = html; }
+  };
 })();

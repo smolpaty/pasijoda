@@ -2,23 +2,22 @@
 @section('title', 'Jeepneys')
 
 @section('content')
-    @include('admin._nav')
     <h2>Jeepneys</h2>
 
     <div class="card scroll">
-        <table>
+        <table class="stack">
             <thead><tr><th>Plate</th><th>Name</th><th>Capacity</th><th>On board</th><th>Last position</th><th></th></tr></thead>
             <tbody>
             @forelse ($vehicles as $v)
                 <tr>
-                    <td><strong>{{ $v->plate }}</strong></td>
-                    <td><input type="text" name="name" form="uf{{ $v->id }}" value="{{ $v->name }}" style="min-width:120px"></td>
-                    <td><input type="number" name="capacity" form="uf{{ $v->id }}" value="{{ $v->capacity }}" min="1" max="60" style="width:80px"></td>
-                    <td>{{ $v->on_board }}</td>
-                    <td>{{ $v->position_at ? $v->position_at->diffForHumans() : 'never' }}</td>
+                    <td data-label="Plate"><strong>{{ $v->plate }}</strong></td>
+                    <td data-label="Name"><input type="text" name="name" form="uf{{ $v->id }}" value="{{ $v->name }}" style="min-width:120px"></td>
+                    <td data-label="Capacity"><input type="number" name="capacity" form="uf{{ $v->id }}" value="{{ $v->capacity }}" min="1" max="60" style="width:80px"></td>
+                    <td data-label="On board">{{ $v->on_board }}</td>
+                    <td data-label="Last position">{{ $v->position_at ? $v->position_at->diffForHumans() : 'never' }}</td>
                     <td class="row">
                         <button class="btn small" type="submit" form="uf{{ $v->id }}">Save</button>
-                        <button class="btn small amber" type="submit" form="df{{ $v->id }}">Delete</button>
+                        <button class="btn small danger" type="submit" form="df{{ $v->id }}">Delete</button>
                     </td>
                 </tr>
             @empty

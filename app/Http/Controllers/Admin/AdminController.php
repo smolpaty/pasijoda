@@ -29,6 +29,7 @@ class AdminController extends Controller
             'active' => WaitingIndication::active()->count(),
             'vehicles' => Vehicle::count(),
             'drivers' => User::where('role', User::ROLE_DRIVER)->count(),
+            'pending' => User::where('role', User::ROLE_DRIVER)->where('approved', false)->count(),   //15122026 ai
             'stops' => StopLog::whereNotNull('ended_at')->count(),
             'sus' => SusResponse::count(),
         ]);
@@ -211,17 +212,39 @@ class AdminController extends Controller
         return back()->with('status', 'Jeepney updated.');
     }
 
+    /** Tables whose rows disappear together with a jeepney (cascade). They hold the study data. */
+    private const VEHICLE_DATA = [
+        'stop_logs' => 'stop logs', 'runs' => 'test runs', 'on_board_events' => 'passenger count events', 'vehicle_positions' => 'GPS positions',
+    ];
+
+    //15122026 ai: deleting a jeepney would silently delete its study data, so it is refused while data exists
     public function vehicleDestroy(Vehicle $vehicle)
     {
+        $held = [];
+        foreach (self::VEHICLE_DATA as $table => $label) {
+            $n = DB::table($table)->where('vehicle_id', $vehicle->id)->count();
+            if ($n > 0) {
+                $held[] = $n . ' ' . $label;
+            }
+        }
+        if ($held) {
+            return back()->withErrors(['vehicle' => 'Jeepney ' . $vehicle->plate . ' still has study data (' . implode(', ', $held)
+                . '). Deleting it would delete that data. Export what you need, then clear the data on Data & admins first.']);
+        }
+        User::where('vehicle_id', $vehicle->id)->update(['vehicle_id' => null]);
         $vehicle->delete();
         return back()->with('status', 'Jeepney deleted.');
     }
 
     public function drivers()
     {
+        $drivers = User::where('role', User::ROLE_DRIVER)->with('vehicle')->orderBy('name')->get();
         return view('admin.drivers', [
-            'drivers' => User::where('role', User::ROLE_DRIVER)->with('vehicle')->orderBy('name')->get(),
+            'drivers' => $drivers,
             'vehicles' => Vehicle::orderBy('plate')->get(),
+            // vehicle_id => driver names, only where two or more drivers use the same jeepney
+            'shared' => $drivers->whereNotNull('vehicle_id')->groupBy('vehicle_id')->filter(fn ($g) => $g->count() > 1)
+                ->map(fn ($g) => $g->pluck('name')->all()),   //15122026 ai
         ]);
     }
 
@@ -235,7 +258,7 @@ class AdminController extends Controller
         ]);
         User::create([
             'name' => $data['name'], 'email' => $data['email'], 'password' => Hash::make($data['password']),
-            'role' => User::ROLE_DRIVER, 'vehicle_id' => $data['vehicle_id'] ?? null,
+            'role' => User::ROLE_DRIVER, 'vehicle_id' => $data['vehicle_id'] ?? null, 'approved' => true,
         ]);
         return back()->with('status', 'Driver account created.');
     }
@@ -256,6 +279,18 @@ class AdminController extends Controller
         }
         $user->save();
         return back()->with('status', 'Driver updated.');
+    }
+
+    //15122026 ai: approve a self-registered driver (needs a jeepney)
+    public function driverApprove(User $user)
+    {
+        abort_unless($user->isDriver(), 404);
+        if (!$user->vehicle_id) {
+            return back()->withErrors(['vehicle_id' => 'Choose a jeepney for ' . $user->name . ' and save before approving.']);
+        }
+        $user->approved = true;
+        $user->save();
+        return back()->with('status', $user->name . ' approved.')->with('hl', $user->id);   //15122026 ai: row flashes once
     }
 
     public function driverDestroy(User $user)
