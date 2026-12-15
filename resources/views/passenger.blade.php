@@ -6,7 +6,7 @@
 @endpush
 
 @section('content')
-    <div class="row" style="margin-bottom:8px">
+    <div class="row mb-s">
         <span id="net" class="badge">...</span>
         <span id="gps" class="badge">GPS...</span>
         @guest <span class="badge">Guest mode</span> @endguest
@@ -32,8 +32,8 @@
     </div>
 
     <div class="card">
-        <h3 style="margin-bottom:4px">Jeepneys on the route</h3>
-        <p class="muted" style="margin-top:0">The distance is measured along the route from the last position the jeepney sent. It is an estimate and can lag behind the real position.</p>
+        <h3 class="mb-xs">Jeepneys on the route</h3>
+        <p class="muted mt0">The distance is measured along the route from the last position the jeepney sent. It is an estimate and can lag behind the real position.</p>
         <ul id="vehicles" class="list"><li class="muted">Loading...</li></ul>
     </div>
 @endsection

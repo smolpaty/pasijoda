@@ -16,25 +16,25 @@ return new class extends Migration
     {
         // ---- two route lines: points get a line identifier (seq stays unique across lines) ----
         Schema::table('route_points', function (Blueprint $t) {
-            $t->unsignedTinyInteger('line')->default(1);
-            $t->index(['line', 'seq']);
+            if (!Schema::hasColumn('route_points', 'line')) { $t->unsignedTinyInteger('line')->default(1); }
+            if (!Schema::hasColumn('route_points', 'line')) { $t->index(['line', 'seq']); }
         });
 
         Schema::table('vehicles', function (Blueprint $t) {
-            $t->unsignedTinyInteger('line')->nullable();       // current route line (direction), from GPS movement
-            $t->boolean('on_route')->default(false);
+            if (!Schema::hasColumn('vehicles', 'line')) { $t->unsignedTinyInteger('line')->nullable(); }  // current route line (direction), from GPS movement
+            if (!Schema::hasColumn('vehicles', 'on_route')) { $t->boolean('on_route')->default(false); }
         });
 
         // ---- waiting indications: line, closing data, one active per owner (DB level) ----
         Schema::table('waiting_indications', function (Blueprint $t) {
-            $t->unsignedTinyInteger('line')->default(1);
-            $t->dateTime('closed_at')->nullable();
-            $t->string('closed_reason', 16)->nullable();       // boarded | left | cancelled | expired | replaced
-            $t->string('closed_confidence', 12)->nullable();   // confirmed | probable
-            $t->string('closed_signals', 100)->nullable();
-            $t->dateTime('prompted_at')->nullable();           // last "Did you board?" prompt answered/dismissed
-            $t->string('active_owner', 80)->nullable()->unique(); // set only while active: stops duplicate indications
-            $t->index(['status', 'line']);
+            if (!Schema::hasColumn('waiting_indications', 'line')) { $t->unsignedTinyInteger('line')->default(1); }
+            if (!Schema::hasColumn('waiting_indications', 'closed_at')) { $t->dateTime('closed_at')->nullable(); }
+            if (!Schema::hasColumn('waiting_indications', 'closed_reason')) { $t->string('closed_reason', 16)->nullable(); }  // boarded | left | cancelled | expired | replaced
+            if (!Schema::hasColumn('waiting_indications', 'closed_confidence')) { $t->string('closed_confidence', 12)->nullable(); }  // confirmed | probable
+            if (!Schema::hasColumn('waiting_indications', 'closed_signals')) { $t->string('closed_signals', 100)->nullable(); }
+            if (!Schema::hasColumn('waiting_indications', 'prompted_at')) { $t->dateTime('prompted_at')->nullable(); }  // last "Did you board?" prompt answered/dismissed
+            if (!Schema::hasColumn('waiting_indications', 'active_owner')) { $t->string('active_owner', 80)->nullable()->unique(); }  // set only while active: stops duplicate indications
+            if (!Schema::hasColumn('waiting_indications', 'closed_at')) { $t->index(['status', 'line']); }
         });
 
         // Backfill existing rows.
@@ -57,7 +57,7 @@ return new class extends Migration
         }
 
         // ---- history tables ----
-        Schema::create('vehicle_positions', function (Blueprint $t) {
+        Schema::hasTable('vehicle_positions') || Schema::create('vehicle_positions', function (Blueprint $t) {
             $t->id();
             $t->foreignId('vehicle_id')->constrained()->cascadeOnDelete();
             $t->decimal('lat', 10, 7);
@@ -71,7 +71,7 @@ return new class extends Migration
             $t->index(['vehicle_id', 'recorded_at']);
         });
 
-        Schema::create('on_board_events', function (Blueprint $t) {
+        Schema::hasTable('on_board_events') || Schema::create('on_board_events', function (Blueprint $t) {
             $t->id();
             $t->foreignId('vehicle_id')->constrained()->cascadeOnDelete();
             $t->smallInteger('delta');
@@ -85,7 +85,7 @@ return new class extends Migration
             $t->index(['vehicle_id', 'recorded_at']);
         });
 
-        Schema::create('passenger_tracks', function (Blueprint $t) {
+        Schema::hasTable('passenger_tracks') || Schema::create('passenger_tracks', function (Blueprint $t) {
             $t->id();
             $t->foreignId('indication_id')->constrained('waiting_indications')->cascadeOnDelete();
             $t->decimal('lat', 10, 7);
@@ -97,7 +97,7 @@ return new class extends Migration
         });
 
         // ---- runs, scenario marks, observer notes ----
-        Schema::create('runs', function (Blueprint $t) {
+        Schema::hasTable('runs') || Schema::create('runs', function (Blueprint $t) {
             $t->id();
             $t->foreignId('vehicle_id')->constrained()->cascadeOnDelete();
             $t->string('mode', 8)->default('advice');           // advice | record
@@ -108,7 +108,7 @@ return new class extends Migration
             $t->timestamps();
         });
 
-        Schema::create('scenario_marks', function (Blueprint $t) {
+        Schema::hasTable('scenario_marks') || Schema::create('scenario_marks', function (Blueprint $t) {
             $t->id();
             $t->foreignId('run_id')->constrained()->cascadeOnDelete();
             $t->string('code', 4);                              // S1..S5
@@ -117,7 +117,7 @@ return new class extends Migration
             $t->timestamps();
         });
 
-        Schema::create('observer_notes', function (Blueprint $t) {
+        Schema::hasTable('observer_notes') || Schema::create('observer_notes', function (Blueprint $t) {
             $t->id();
             $t->unsignedBigInteger('run_id')->nullable()->index();
             $t->unsignedBigInteger('vehicle_id')->nullable()->index();
@@ -128,19 +128,19 @@ return new class extends Migration
 
         // ---- stop logs: the fields the paper's test sheet needs ----
         Schema::table('stop_logs', function (Blueprint $t) {
-            $t->float('accuracy_m')->nullable();
-            $t->unsignedTinyInteger('line')->nullable();
-            $t->boolean('in_terminal')->default(false);
-            $t->string('stop_type', 10)->default('pending');    // pending | pickup | dropoff | none
-            $t->unsignedInteger('boarded_count')->default(0);
-            $t->unsignedInteger('alighted_count')->default(0);
-            $t->decimal('nearest_indication_m', 8, 2)->nullable();
-            $t->string('recommendation_at_start', 12)->nullable();
-            $t->unsignedBigInteger('run_id')->nullable()->index();
-            $t->string('scenario_code', 4)->nullable();
-            $t->boolean('needs_review')->default(false);
-            $t->string('source', 8)->default('manual');         // auto | manual
-            $t->string('client_uid', 64)->nullable()->unique();
+            if (!Schema::hasColumn('stop_logs', 'accuracy_m')) { $t->float('accuracy_m')->nullable(); }
+            if (!Schema::hasColumn('stop_logs', 'line')) { $t->unsignedTinyInteger('line')->nullable(); }
+            if (!Schema::hasColumn('stop_logs', 'in_terminal')) { $t->boolean('in_terminal')->default(false); }
+            if (!Schema::hasColumn('stop_logs', 'stop_type')) { $t->string('stop_type', 10)->default('pending'); }  // pending | pickup | dropoff | none
+            if (!Schema::hasColumn('stop_logs', 'boarded_count')) { $t->unsignedInteger('boarded_count')->default(0); }
+            if (!Schema::hasColumn('stop_logs', 'alighted_count')) { $t->unsignedInteger('alighted_count')->default(0); }
+            if (!Schema::hasColumn('stop_logs', 'nearest_indication_m')) { $t->decimal('nearest_indication_m', 8, 2)->nullable(); }
+            if (!Schema::hasColumn('stop_logs', 'recommendation_at_start')) { $t->string('recommendation_at_start', 12)->nullable(); }
+            if (!Schema::hasColumn('stop_logs', 'run_id')) { $t->unsignedBigInteger('run_id')->nullable()->index(); }
+            if (!Schema::hasColumn('stop_logs', 'scenario_code')) { $t->string('scenario_code', 4)->nullable(); }
+            if (!Schema::hasColumn('stop_logs', 'needs_review')) { $t->boolean('needs_review')->default(false); }
+            if (!Schema::hasColumn('stop_logs', 'source')) { $t->string('source', 8)->default('manual'); }  // auto | manual
+            if (!Schema::hasColumn('stop_logs', 'client_uid')) { $t->string('client_uid', 64)->nullable()->unique(); }
         });
 
         // Old stops were logged by driver taps: treat them as pickup stops so they still count.

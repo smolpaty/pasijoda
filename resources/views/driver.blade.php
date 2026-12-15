@@ -11,11 +11,11 @@
 @section('content')
     @if (!$vehicle)
         <div class="card">
-            <h3>No jeepney assigned</h3>
-            <p>Your account is not linked to a jeepney yet. Please ask the administrator.</p>
+            <h3>No jeepney set</h3>
+            <p>No jeepney is set for your account. Open your Account (your name at the top) and enter your plate number.</p>
         </div>
     @else
-        <div class="row" style="margin-bottom:8px">
+        <div class="row mb-s">
             <strong>{{ $vehicle->plate }}</strong>
             <span id="net" class="badge">...</span>
             <span id="gps" class="badge">GPS...</span>
@@ -23,7 +23,7 @@
             <span id="queued" class="muted"></span>
             <span id="updated" class="muted"></span>
         </div>
-        <div class="muted" style="margin-bottom:8px"><span id="line-info"></span> <span id="run-info"></span></div>
+        <div class="muted mb-s"><span id="line-info"></span> <span id="run-info"></span></div>
 
         <div id="banner" class="banner go" role="status" aria-live="polite">
             <div id="banner-action" class="action">CONTINUE</div>
@@ -43,7 +43,7 @@
                 </div>
 
                 <div class="card" id="list-card">
-                    <h3 style="margin-bottom:4px">Waiting passengers ahead (in route order)</h3>
+                    <h3 class="mb-xs">Waiting passengers ahead (in route order)</h3>
                     <ol id="stop-list" class="list" style="padding-left:20px"><li class="muted">Loading...</li></ol>
                     <div id="list-more" class="muted"></div>
                 </div>
@@ -55,8 +55,8 @@
                 </div>
 
                 <div class="card">
-                    <h3 style="margin-bottom:4px">Passengers on board</h3>
-                    <p class="muted" style="margin-top:0">You enter this number. Capacity: <span id="capacity">{{ $vehicle->capacity }}</span></p>
+                    <h3 class="mb-xs">Passengers on board</h3>
+                    <p class="muted mt0">You enter this number. Capacity: <span id="capacity">{{ $vehicle->capacity }}</span></p>
                     <div class="counter">
                         <button id="btn-minus" class="btn grey" type="button" aria-label="Remove one passenger">&minus;</button>
                         <div class="num" id="onboard">{{ $vehicle->on_board }}</div>
@@ -66,8 +66,8 @@
                 </div>
 
                 <div class="card">
-                    <h3 style="margin-bottom:4px">Pickup stop</h3>
-                    <p class="muted" style="margin-top:0">Stops are detected automatically and logged for the study. The button is only a backup if detection fails.</p>
+                    <h3 class="mb-xs">Pickup stop</h3>
+                    <p class="muted mt0">Stops are detected automatically and logged for the study. The button is only a backup if detection fails.</p>
                     <button id="btn-stop-start" class="btn amber big xl" type="button">Start stop</button>
                     <button id="btn-stop-end" class="btn red big xl" type="button" hidden>End stop</button>
                     <div id="stop-timer" class="stop-timer" aria-live="off"></div>

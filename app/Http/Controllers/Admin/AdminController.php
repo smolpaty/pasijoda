@@ -195,6 +195,11 @@ class AdminController extends Controller
             'name' => 'nullable|string|max:60',
             'capacity' => 'required|integer|between:1,60',
         ]);
+        foreach (Vehicle::all(['plate']) as $v) {
+            if (Vehicle::plateKey($v->plate) === Vehicle::plateKey($data['plate'])) {
+                throw ValidationException::withMessages(['plate' => 'That plate number already exists.']);
+            }
+        }
         Vehicle::create($data);
         return back()->with('status', 'Jeepney added.');
     }
@@ -239,7 +244,13 @@ class AdminController extends Controller
     {
         abort_unless($user->isDriver(), 404);
         $data = $request->validate(['vehicle_id' => 'nullable|exists:vehicles,id', 'password' => 'nullable|string|min:8']);
-        $user->vehicle_id = $data['vehicle_id'] ?? null;
+        //12102026 start pat Plate Assign
+        $newVehicle = $data['vehicle_id'] ?? null;
+        if ((int) $newVehicle !== (int) $user->vehicle_id && $user->hasOpenRun()) {
+            return back()->withErrors(['vehicle_id' => 'A test run is still open for this driver\'s jeepney. End it on the Test runs page first.']);
+        }
+        //12102026 end pat
+        $user->vehicle_id = $newVehicle;
         if (!empty($data['password'])) {
             $user->password = Hash::make($data['password']);
         }

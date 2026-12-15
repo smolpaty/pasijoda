@@ -53,7 +53,7 @@
         @if ($locked)
             <p><strong>Settings are locked for the evaluation.</strong> Unlock them to make changes.</p>
         @endif
-        @error('locked') <p style="color:#b00020">{{ $message }}</p> @enderror
+        @error('locked') <p class="text-bad">{{ $message }}</p> @enderror
         <form method="POST" action="{{ route('admin.settings.lock') }}">
             @csrf
             <input type="hidden" name="lock" value="{{ $locked ? 0 : 1 }}">

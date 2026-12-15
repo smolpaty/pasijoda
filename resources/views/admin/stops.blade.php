@@ -26,7 +26,7 @@
     </div>
 
     <div class="card">
-        <p class="muted" style="margin-top:0">
+        <p class="muted mt0">
             Stops logged: {{ $counts['all'] }} (pickup {{ $counts['pickup'] }}, drop-off {{ $counts['dropoff'] }}, no boarding or alighting {{ $counts['none'] }}, terminal {{ $counts['terminal'] }}, needs review {{ $counts['review'] }}).
             A zero demand stop is a pickup stop outside the terminals where no active waiting passenger was recorded at the stop position when the stop started.
             Drop-off, terminal and unclassified stops are not counted in Z or in the percentage.

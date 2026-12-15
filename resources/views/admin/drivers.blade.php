@@ -12,7 +12,7 @@
             <tbody>
             @forelse ($drivers as $d)
                 <tr>
-                    <td>{{ $d->name }}</td>
+                    <td>{{ $d->name }} {{-- 12102026 start pat Driver Register --}}@unless ($d->vehicle_id)<span class="badge">Pending</span>@endunless{{-- 12102026 end pat --}}</td>
                     <td>{{ $d->email }}</td>
                     <td>
                         <select name="vehicle_id" form="uf{{ $d->id }}">

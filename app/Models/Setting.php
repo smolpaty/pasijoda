@@ -27,7 +27,7 @@ class Setting extends Model
     /** Read once per request (settings were read from the database on every call before). */
     private static ?array $cache = null;
 
-    private static function load(): array
+    private static function loadAll(): array
     {
         if (self::$cache === null) {
             try {
@@ -46,7 +46,7 @@ class Setting extends Model
 
     public static function val(string $name): float
     {
-        $v = self::load()[$name] ?? null;
+        $v = self::loadAll()[$name] ?? null;
         if ($v !== null && $v !== '') {
             return (float) $v;
         }
@@ -55,7 +55,7 @@ class Setting extends Model
 
     public static function str(string $name, ?string $default = null): ?string
     {
-        $v = self::load()[$name] ?? null;
+        $v = self::loadAll()[$name] ?? null;
         return ($v === null || $v === '') ? $default : (string) $v;
     }
 
@@ -68,6 +68,6 @@ class Setting extends Model
     /** Settings lock: on once the formal evaluation starts (Decided, Q10). */
     public static function locked(): bool
     {
-        return (int) (self::load()['settings_locked'] ?? 0) === 1;
+        return (int) (self::loadAll()['settings_locked'] ?? 0) === 1;
     }
 }

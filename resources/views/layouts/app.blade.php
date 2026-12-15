@@ -25,11 +25,14 @@
                 <a href="{{ route('passenger') }}">Passenger</a>
             @endif
             <a href="{{ route('sus') }}">Usability survey</a>
-            <span>{{ auth()->user()->name }}</span>
+            {{-- 12102026 start pat Account --}}
+            <a href="{{ route('account') }}">{{ auth()->user()->name }}</a>
+            {{-- 12102026 end pat --}}
             <form method="POST" action="{{ route('logout') }}">@csrf<button class="linkbtn" type="submit">Log out</button></form>
         @else
-            <a href="{{ route('passenger') }}">Passenger</a>
-            <a href="{{ route('login') }}">Log in</a>
+            {{-- 12102026 start pat Unified Auth --}}
+            <a href="{{ route('login') }}">Log in / Register</a>
+            {{-- 12102026 end pat --}}
             <a href="{{ route('sus') }}">Usability survey</a>
         @endauth
     </nav>

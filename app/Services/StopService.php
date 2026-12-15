@@ -126,6 +126,14 @@ class StopService
         return $stop->fresh();
     }
 
+    /** Stop type from on-board changes: any boarding = pickup, only alighting = dropoff, none = none (PLAN 6.1 step 4). */
+    public static function type(array $deltas): string
+    {
+        $plus = array_sum(array_filter($deltas, fn ($d) => $d > 0));
+        $minus = array_sum(array_filter($deltas, fn ($d) => $d < 0));
+        return $plus > 0 ? 'pickup' : ($minus < 0 ? 'dropoff' : 'none');
+    }
+
     /**
      * Type from the on-board events (PLAN 6.1 step 4): any +1 in the window = pickup stop; only -1 = drop-off;
      * none = not a pickup. Events count from the start until the manual window after the end.
@@ -139,7 +147,7 @@ class StopService
         $plus = (int) $events->where('delta', '>', 0)->sum('delta');
         $minus = (int) abs($events->where('delta', '<', 0)->sum('delta'));
 
-        $type = !$s->ended_at ? 'pending' : ($plus > 0 ? 'pickup' : ($minus > 0 ? 'dropoff' : 'none'));
+        $type = !$s->ended_at ? 'pending' : self::type($events->pluck('delta')->map(fn ($d) => (int) $d)->all());
         $zero = $type === 'pickup' && !$s->in_terminal && (int) $s->active_at_start === 0;
 
         $review = false;

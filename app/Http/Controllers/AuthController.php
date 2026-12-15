@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\Vehicle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -26,31 +27,36 @@ class AuthController extends Controller
         return redirect()->intended($this->home(Auth::user()));
     }
 
-    public function showRegister()
+    public function showRegister(Request $request)
     {
-        return view('auth.register');
+        return view('auth.register', ['role' => $request->query('role') === 'driver' ? 'driver' : 'passenger']);
     }
 
-    /** Passenger accounts only. Driver accounts are created by the admin. */
+    //12102026 start pat Unified Auth
+    /** Passenger or driver accounts. Admin accounts are only created by an admin. */
     public function register(Request $request)
     {
         $data = $request->validate([
+            'role' => 'required|in:passenger,driver',
             'name' => 'required|string|max:100',
             'email' => 'required|email|max:150|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
+            'plate' => ['required_if:role,driver', 'nullable', 'string', 'min:3', 'max:20', 'regex:/^[A-Za-z0-9 \-]+$/'],
         ]);
 
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
-            'role' => User::ROLE_PASSENGER,
+            'role' => $data['role'] === 'driver' ? User::ROLE_DRIVER : User::ROLE_PASSENGER,
+            'vehicle_id' => $data['role'] === 'driver' ? Vehicle::findOrCreateByPlate($data['plate'])->id : null,
         ]);
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('passenger');
+        return redirect()->route($user->isDriver() ? 'driver' : 'passenger');
     }
+    //12102026 end pat
 
     public function logout(Request $request)
     {

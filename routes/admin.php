@@ -38,4 +38,11 @@ Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function
     Route::get('/calibration/data', [RunController::class, 'calibrationData'])->name('calibration.data');
 
     Route::get('/sus', [AdminController::class, 'sus'])->name('sus');
+
+    //12102026 start pat Admin Tools
+    Route::get('/tools', [\App\Http\Controllers\Admin\ToolsController::class, 'index'])->name('tools');
+    Route::post('/tools/clear', [\App\Http\Controllers\Admin\ToolsController::class, 'clear'])->name('tools.clear');
+    Route::post('/tools/admins', [\App\Http\Controllers\Admin\ToolsController::class, 'adminStore'])->name('tools.admins.store');
+    Route::delete('/tools/admins/{user}', [\App\Http\Controllers\Admin\ToolsController::class, 'adminDestroy'])->name('tools.admins.destroy');
+    //12102026 end pat
 });

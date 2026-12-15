@@ -30,6 +30,14 @@ class User extends Authenticatable
         return $this->role === self::ROLE_DRIVER;
     }
 
+    //12102026 start pat Plate Assign
+    /** True while this driver's jeepney has a test run that has not ended. */
+    public function hasOpenRun(): bool
+    {
+        return $this->vehicle_id && Run::activeFor((int) $this->vehicle_id) !== null;
+    }
+    //12102026 end pat
+
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;

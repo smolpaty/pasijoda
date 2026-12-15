@@ -65,7 +65,7 @@
             <input id="file" type="file" name="file" accept=".geojson,.json,.txt">
             <label for="geojson">Or paste the route</label>
             <textarea id="geojson" name="geojson" placeholder='{"type":"LineString","coordinates":[[120.9367,14.3294],[120.9440,14.3260]]}'></textarea>
-            @error('geojson') <p style="color:#b00020">{{ $message }}</p> @enderror
+            @error('geojson') <p class="text-bad">{{ $message }}</p> @enderror
             <p><button class="btn" type="submit" onclick="return confirm('Import this route?')">Import route</button></p>
         </form>
     </div>

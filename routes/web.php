@@ -19,8 +19,18 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register']);
+    //12102026 start pat Unified Auth
+    Route::get('/register/driver', fn () => redirect()->route('register', ['role' => 'driver']));
+    //12102026 end pat
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+//12102026 start pat Account
+Route::middleware('auth')->group(function () {
+    Route::get('/account', [\App\Http\Controllers\AccountController::class, 'show'])->name('account');
+    Route::post('/account/password', [\App\Http\Controllers\AccountController::class, 'password'])->name('account.password');
+    Route::post('/account/vehicle', [\App\Http\Controllers\AccountController::class, 'vehicle'])->name('account.vehicle');
+});
+//12102026 end pat
 
 // ---- interfaces ----
 Route::get('/passenger', [PassengerController::class, 'index'])->name('passenger');   // guest or logged in

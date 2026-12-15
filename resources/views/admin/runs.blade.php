@@ -23,7 +23,7 @@
     @foreach ($runs as $r)
         @php $open = is_null($r->ended_at); $mark = $r->marks->whereNull('ended_at')->first(); @endphp
         <div class="card">
-            <p style="margin-top:0"><strong>Run #{{ $r->id }}</strong> · {{ $r->vehicle?->plate }} · {{ $r->mode }} · trip {{ $r->trip_no }} ·
+            <p class="mt0"><strong>Run #{{ $r->id }}</strong> · {{ $r->vehicle?->plate }} · {{ $r->mode }} · trip {{ $r->trip_no }} ·
                 {{ $r->started_at->format('Y-m-d H:i') }} {{ $open ? '(running)' : 'to ' . $r->ended_at->format('H:i') }}
                 @if ($r->notes) · {{ $r->notes }} @endif</p>
             @if ($open)
@@ -44,7 +44,7 @@
                 @if ($mark)<p class="muted">Scenario {{ $mark->code }} running since {{ $mark->started_at->format('H:i:s') }}.</p>@endif
             @endif
             @if ($r->marks->isNotEmpty())
-                <p class="muted" style="margin-bottom:0">Scenarios: @foreach ($r->marks as $m){{ $m->code }} ({{ $m->started_at->format('H:i:s') }}–{{ $m->ended_at?->format('H:i:s') ?? '...' }}) @endforeach</p>
+                <p class="muted mb0">Scenarios: @foreach ($r->marks as $m){{ $m->code }} ({{ $m->started_at->format('H:i:s') }}–{{ $m->ended_at?->format('H:i:s') ?? '...' }}) @endforeach</p>
             @endif
         </div>
     @endforeach
