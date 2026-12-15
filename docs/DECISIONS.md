@@ -64,7 +64,7 @@ See PRIVACY_DATA.md: what is stored per passenger, retention values, and the `pi
 ## Dec 15 2026: revamp (approved by Patrick)
 | Topic | Decision | Status |
 |---|---|---|
-| Q17 language | English only for now. Tagalog was added then cancelled (too deep); revisit later | Decided |
+| Q17 language | Revisited 15 Dec 2026: Tagalog for the start, commuter and driver screens only (lang/fil.json, switch in the menu and on the start screen, cookie ps_lang). Admin, login and server error messages stay English. Wording needs a native-speaker check | Decided |
 | Q18 driver use | Drivers use the phone both while moving and while stopped | Decided |
 | Q19 / Q20 devices | Participant and admin devices are low-to-mid range | Decided |
 | Q21 safety | Driver distraction and safety are out of scope | Decided |
@@ -76,3 +76,18 @@ See PRIVACY_DATA.md: what is stored per passenger, retention values, and the `pi
 | Superseded Patrick edits | Patrick approved revamping the whole UI. The `//12102026 pat` theme blocks in public/css/app.css and the restyled views were replaced by the new design system; his logic edits (register, vehicle, Account) are kept | Decided |
 | UI polish | Approved scope: cleanup, Needs you card, offline chip, GPS help, form helpers, one-shot micro-feedback. Skipped: undo countdown bar (no undo window in code), map pin drop. Ideas not approved: empty states, first-time hint, install prompt, text size toggle, confirmation screen, table search, favicon, screen-awake icon | Decided |
 | Hosting | Not decided. VSCode port forwarding while building; a PHP + MySQL host with SSL for the field day. Vercel is not recommended (no persistent files, needs a community PHP runtime, Hobby is non-commercial) | Open |
+
+## Dec 15 2026: safety, screens and motion batch (Patrick: "I like ALL", then "yes" to loosening the motion rules)
+| Topic | Decision | Status |
+|---|---|---|
+| SUS integrity | One response per phone (device token from the browser + cookie) and per account; POST limited to 5 a minute; the admin can exclude a response (kept in the list, left out of the means and chart). Statements stay in the standard English wording | Decided |
+| SUS form | One statement per screen with word labels (Strongly disagree ... Strongly agree), progress bar, auto-advance after an answer. Works as one long form without JavaScript | Decided |
+| Consent | Before the first "I am waiting" on a phone, a short notice with "I agree" (remembered on the phone) and a /privacy page. Wording is a draft from PRIVACY_DATA.md; classmates confirm | Working rule |
+| Login limit | 5 wrong passwords per email and IP, then a wait of up to 60 s; registration 5 a minute per IP | Decided |
+| Error pages | Styled 403, 404, 419, 429, 500, 503 pages (standalone layout, English) | Decided |
+| UI-2 Account role | Role shown as a badge (edit inside Patrick's Account block, marked 15122026 ai) | Decided |
+| Commuter screen | "Almost here!" alert at 200 m while waiting (once per approach, reset beyond 300 m, not for full jeepneys); waiting card with timer; Show me button; list split into "coming your way" and a fold for the rest; first-time 3-step guide; a GPS fix from the last 10 s is used when tapping "I am waiting" | Decided |
+| Driver screen | Landscape layout (banner left, counter right) on short landscape screens; "PARA in N m" bar in the STOP banner; night mode automatic 6 pm - 6 am, a tap overrides it for 12 hours; a logged-out driver is sent to login and back | Decided |
+| Admin | Live map on the dashboard (10 s polling, jeepneys drawn above waiting pins); zero demand % charts by run and scenario on Stop logs; SUS score spread with the benchmark line | Decided |
+| Motion | Loosened: page transitions, pulsing live rings and dots, loading shimmer are allowed (DESIGN.md, Motion) | Decided |
+| ETA | Not added: the paper promises distance with an error bound, not time. Classmates decide | Open |

@@ -13,12 +13,17 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
+// ---- language of the commuter and driver screens (English or Tagalog), kept in a cookie for a year ----
+Route::get('/lang/{code}', function (string $code) {
+    return back()->withCookie(cookie('ps_lang', $code, 60 * 24 * 365));
+})->whereIn('code', \App\Http\Middleware\SetLocale::LOCALES)->name('lang');
+
 // ---- authentication (drivers log in; passengers may log in or use guest mode) ----
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
     //12102026 start pat Unified Auth
     Route::get('/register/driver', fn () => redirect()->route('register', ['role' => 'driver']));
     //12102026 end pat
@@ -38,12 +43,17 @@ Route::get('/driver', [DriverController::class, 'index'])->middleware('role:driv
 
 // ---- System Usability Scale questionnaire ----
 Route::get('/sus', [SusController::class, 'form'])->name('sus');
-Route::post('/sus', [SusController::class, 'store'])->name('sus.store');
+Route::post('/sus', [SusController::class, 'store'])->middleware('throttle:5,1')->name('sus.store');
 Route::get('/sus/thanks', [SusController::class, 'thanks'])->name('sus.thanks');
+
+// ---- privacy notice (what the commuter screen records) ----
+Route::view('/privacy', 'privacy')->name('privacy');
 
 // ---- JSON endpoints used by the PWA ----
 Route::prefix('api')->name('api.')->group(function () {
     Route::get('/route', [RouteApiController::class, 'show'])->name('route');
+    // fresh CSRF token after the session expired (common.js retries a 419 once with it)
+    Route::get('/csrf', fn () => response()->json(['token' => csrf_token()]))->middleware('throttle:30,1')->name('csrf');
 
     // passenger (guest token or logged-in passenger); rate limited per IP
     Route::middleware('throttle:180,1')->group(function () {

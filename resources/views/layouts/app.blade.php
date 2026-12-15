@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,7 +11,10 @@
     <title>@yield('title', 'PASIJODA')</title>
     {{-- ?v= is the file's change time, so phones fetch a new file after an update (the service worker keeps old URLs) --}}
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
-    <script>try { if (localStorage.getItem('ps_night') === '1' && {{ request()->routeIs('driver') ? 'true' : 'false' }}) document.documentElement.classList.add('night'); } catch (e) {}</script>
+    {{-- Driver screen night mode: automatic 6 pm - 6 am unless the driver chose in the last 12 hours (same rule as PS.nightChoice). Runs before paint. --}}
+    @if (request()->routeIs('driver'))
+        <script>try { var c = JSON.parse(localStorage.getItem('ps_night_choice') || 'null'), h = new Date().getHours(); if ((c && Date.now() - c.t < 432e5) ? c.on : (h >= 18 || h < 6)) document.documentElement.classList.add('night'); } catch (e) {}</script>
+    @endif
     @stack('head')
 </head>
 <body>
@@ -30,7 +33,7 @@
     <a class="brand" href="{{ route('home') }}">@include('partials.icon', ['ic' => 'bus', 'sz' => 30]) PASIJODA</a>
     @guest
         @unless (request()->routeIs('login', 'register'))
-            <a class="hlink" href="{{ route('login') }}">Log in</a>
+            <a class="hlink" href="{{ route('login') }}">{{ __('Log in') }}</a>
         @endunless
     @endguest
     <details class="menu">
@@ -39,9 +42,14 @@
             @auth
                 <a href="{{ $myPage }}">{{ $user->isAdmin() ? 'Admin' : ($user->isDriver() ? 'Driver screen' : 'Map') }}</a>
             @else
-                <a href="{{ route('passenger') }}">Map (guest)</a>
+                <a href="{{ route('passenger') }}">{{ __('Map (guest)') }}</a>
             @endauth
-            <a href="{{ route('sus') }}">Usability survey</a>
+            <a href="{{ route('sus') }}">{{ __('Usability survey') }}</a>
+            @if (app()->getLocale() === 'fil')
+                <a href="{{ route('lang', 'en') }}" lang="en">English</a>
+            @else
+                <a href="{{ route('lang', 'fil') }}" lang="fil">Tagalog</a>
+            @endif
             @auth
                 {{-- 12102026 start pat Account --}}
                 <a href="{{ route('account') }}">My account ({{ $user->name }})</a>
@@ -67,6 +75,9 @@
     </main>
 @endif
 
+@if (app()->getLocale() === 'fil' && is_file(lang_path('fil.json')))
+    <script>window.PS_LANG = {!! json_encode(json_decode(file_get_contents(lang_path('fil.json')), true) ?: new stdClass, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) !!};</script>
+@endif
 <script src="{{ asset('js/common.js') }}?v={{ filemtime(public_path('js/common.js')) }}"></script>
 @stack('scripts')
 <script>

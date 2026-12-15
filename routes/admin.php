@@ -39,6 +39,8 @@ Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function
     Route::get('/calibration/data', [RunController::class, 'calibrationData'])->name('calibration.data');
 
     Route::get('/sus', [AdminController::class, 'sus'])->name('sus');
+    Route::post('/sus/{response}/exclude', [AdminController::class, 'susExclude'])->name('sus.exclude');
+    Route::get('/live', [AdminController::class, 'live'])->name('live');   // dashboard live map data
 
     //12102026 start pat Admin Tools
     Route::get('/tools', [\App\Http\Controllers\Admin\ToolsController::class, 'index'])->name('tools');

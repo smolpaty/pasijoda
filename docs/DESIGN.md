@@ -2,7 +2,7 @@
 How PASIJODA looks and behaves. Follow this for every UI change. Source of truth for values: public/css/app.css (tokens at the top). Approved by Patrick on 2026-12-15 (replaces the old look entirely).
 
 ## Principle
-Calm by default, loud only when the user must act. Same colour = same meaning on every page. Icon + colour + short words, so people who read little still understand. English only for now (Tagalog deferred, DECISIONS D-Q17).
+Calm by default, loud only when the user must act. Same colour = same meaning on every page. Icon + colour + short words, so people who read little still understand. English by default; Tagalog on the start, commuter and driver screens (DECISIONS D-Q17).
 
 ## Users and devices (Decided, DECISIONS Q18-Q21)
 - Commuters, drivers and admins use low-to-mid range phones. Drivers use the phone while moving and while stopped.
@@ -48,7 +48,11 @@ Rules: no navy (looks like Facebook), no yellow (distracting, over-emphasised). 
 5. No sound.
 
 ## Motion
-About 120 ms (fades 200 ms): press, drawer, spinner, and these one-shot effects that never loop: counter bump (`PS.bump`), STOP banner pulse, new bottom-sheet button rising in, success message fading after 4 s (pass `fade` to `setMsg`), Approve row flash on the admin Drivers page. Only the spinner loops. `prefers-reduced-motion` turns motion off. No page transitions, no animated maps.
+Loosened 15 Dec 2026 (Patrick approved). Short (120-320 ms), and `prefers-reduced-motion` turns all of it off (CSS rule at the end of app.css; `PS.calm()` in JS).
+- One-shot: press, drawer, counter bump (`PS.bump`), STOP pulse, sheet sliding up on load and buttons rising in, cards fading up one after another on load (`enter`), driver banner fade between states (`swap`), "Almost here!" sliding in (`slidein`), success tick pop on `.msg.ok` and the drawn tick on the survey thanks page, waiting pin drop (`.pin.drop`), survey statements sliding sideways with a progress bar, chart bars growing once, success fade after 4 s, Approve row flash.
+- Values: `PS.roll(el, value, fmt)` counts numbers to the new value; `PS.glide(marker, latlng)` slides map pins to their new position (skipped for jumps over 1 km and on hidden pages).
+- Allowed loops (cheap, CSS only): button spinner, the pulsing ring on "you" and on the next jeepney (`.pin.live`), the green live dot (`.livedot`, waiting card), and the shimmer on loading bars (`li.skel`). Nothing else loops.
+- Page transitions: a short cross-fade between pages through the browser's View Transitions (`@view-transition`; Chrome and Edge, others switch normally). No libraries.
 
 ## Help, forms, tables (added 15 Dec 2026)
 - Long explanations go behind `<details class="how"><summary>...</summary>` (the (i) link). Never leave a paragraph that repeats the button label.
@@ -60,8 +64,14 @@ About 120 ms (fades 200 ms): press, drawer, spinner, and these one-shot effects 
 - Admin tables that hold buttons use `<table class="stack">` and `data-label` on each cell, so rows become cards below 900 px and Approve/Save never sit off-screen.
 - The passenger map is capped (`.passenger #map`) so the jeepney list is visible above the bottom bar.
 
+## Language and install (added 15 Dec 2026)
+- Any text on the start, commuter or driver screen goes through `__('English text')` in Blade or `PS.t('English text', { name: value })` in JS, and gets a Tagalog entry in lang/fil.json (the English text is the key; placeholders look like `:name`). Admin pages stay English.
+- The passenger page shows the nearest same-direction jeepney in big type (`.nearest`) above the map, and the direction choice as `.seg` buttons (Auto + one per route direction) in the bottom sheet.
+- "Add to home screen" is `partials/install` (hidden until the browser fires beforeinstallprompt; "Not now" is remembered on the phone).
+- Wake lock: `PS.keepAwake()` is safe to call repeatedly; call `PS.releaseAwake()` when the screen no longer needs to stay on.
+
 ## Performance rules
-One CSS file and the JS files already listed in the layout, loaded with `?v=filemtime`. No new libraries without a decision. Leaflet is served from public/vendor/leaflet when present (scripts/get-leaflet.ps1), else from unpkg. The service worker caches only the manifest and icon at install; CSS and JS are cached when first used.
+One CSS file and the JS files already listed in the layout, loaded with `?v=filemtime`. No new libraries without a decision. Leaflet is served from public/vendor/leaflet (committed; refresh with scripts/get-leaflet.ps1), else from unpkg. The commuter page stops polling while hidden unless the commuter is waiting. The service worker caches only the manifest and icon at install; CSS and JS are cached when first used.
 
 ## Checklist: adding a button or a page
 1. Pick the variant by meaning: normal action = primary, secondary = outline, can lose data = danger, final and irreversible = red.

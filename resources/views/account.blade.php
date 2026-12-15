@@ -6,7 +6,8 @@
 @section('content')
     <div class="card narrow">
         <h2>My account</h2>
-        <p class="muted">{{ auth()->user()->name }} &middot; {{ auth()->user()->email }} &middot; {{ auth()->user()->role }}</p>
+        {{-- 15122026 ai: role as a badge (DECISIONS UI-2) --}}
+        <p class="muted">{{ auth()->user()->name }} &middot; {{ auth()->user()->email }} <span class="badge">{{ ['admin' => 'Admin', 'driver' => 'Driver', 'passenger' => 'Commuter'][auth()->user()->role] ?? ucfirst(auth()->user()->role) }}</span></p>
         @if (auth()->user()->isDriver())
             <h3>My jeepney</h3>
             <form method="POST" action="{{ route('account.vehicle') }}">

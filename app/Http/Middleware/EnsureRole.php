@@ -15,7 +15,7 @@ class EnsureRole
         if (!$user) {
             return $request->expectsJson()
                 ? response()->json(['message' => 'Please log in.'], 401)
-                : redirect()->route('login');
+                : redirect()->guest(route('login'));   // remembers the page, so login returns there
         }
         if (!in_array($user->role, $roles, true)) {
             abort(403, 'You do not have access to this page.');

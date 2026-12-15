@@ -7,6 +7,8 @@ use App\Models\Vehicle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -19,9 +21,16 @@ class AuthController extends Controller
     {
         $cred = $request->validate(['email' => 'required|email', 'password' => 'required|string']);
 
+        // At most 5 wrong passwords per email and IP address, then a wait (stops password guessing).
+        $key = 'login|' . Str::lower($cred['email']) . '|' . $request->ip();
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return back()->withErrors(['email' => 'Too many tries. Wait ' . RateLimiter::availableIn($key) . ' seconds and try again.'])->onlyInput('email');
+        }
         if (!Auth::attempt($cred, $request->boolean('remember'))) {
+            RateLimiter::hit($key, 60);
             return back()->withErrors(['email' => 'These credentials do not match our records.'])->onlyInput('email');
         }
+        RateLimiter::clear($key);
         $request->session()->regenerate();
 
         return redirect()->intended($this->home(Auth::user()));

@@ -41,6 +41,29 @@
         <p><a class="btn small" href="{{ route('admin.stops.csv') }}">Download CSV</a></p>
     </div>
 
+    @if ($byRun || count($byScenario) > 1)
+        <div class="grid two">
+            @foreach (['Zero demand % by test run' => ['rows' => $byRun, 'label' => 'Run #'], 'Zero demand % by scenario' => ['rows' => $byScenario, 'label' => '']] as $title => $chart)
+                @if ($chart['rows'])
+                    <div class="card">
+                        <h3>{{ $title }}</h3>
+                        <div class="hbars">
+                            @foreach ($chart['rows'] as $key => $v)
+                                @php $pct = $v['pickups'] > 0 ? round($v['z'] / $v['pickups'] * 100, 1) : 0; @endphp
+                                <div class="hbar">
+                                    <span class="hlabel">{{ $chart['label'] }}{{ $key }}</span>
+                                    <span class="htrack"><span class="hfill" style="--w: {{ $pct }}%; --i: {{ $loop->index }}"></span></span>
+                                    <span class="hval">{{ $pct }}% <span class="muted">({{ $v['z'] }}/{{ $v['pickups'] }})</span></span>
+                                </div>
+                            @endforeach
+                        </div>
+                        <p class="muted mb0">Z / pickup stops outside terminals.</p>
+                    </div>
+                @endif
+            @endforeach
+        </div>
+    @endif
+
     <div class="card scroll">
         <table>
             <thead><tr><th>#</th><th>Run</th><th>Scen.</th><th>Jeepney</th><th>Line</th><th>Started</th><th>Dur. (s)</th><th>Type</th><th>Terminal</th><th>Board/Alight</th><th>Waiting at start</th><th>Nearest (m)</th><th>Zero demand</th><th>Advice shown</th><th>Review</th></tr></thead>

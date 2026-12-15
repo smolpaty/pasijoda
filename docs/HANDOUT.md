@@ -16,7 +16,16 @@ The revamp plus the UI polish batch is built and sandbox-tested: driver approval
 - Classmates confirm Working rules (DECISIONS.md); retention periods; consent wording; baseline run decision.
 - Pilot drive to tune the untuned initial values (SETTINGS.md); lock settings before the formal evaluation.
 - Real one-direction route files (optional; replaces the split halves).
-- Leftover unused DB columns `type`, `nearest_m` on stop_logs and table `onboard_events` (from add_auto_stops migration): never read by code, harmless.
+- Tagalog wording (lang/fil.json) needs a check by a native speaker before the SUS sessions.
+
+## Safety, screens and motion batch (15 Dec, approved by Patrick)
+Done: SUS one-per-phone + admin exclude + rate limit; login and register limits; styled error pages; logged-out driver goes to login and back; forgot-password help on login; commuter consent notice and /privacy page; "Almost here!" alert, waiting timer card, Show me, folded list, first-time guide; driver landscape layout, PARA bar, automatic night mode; SUS one statement per screen; admin live map, zero demand charts, SUS spread chart; live count on start screen; role badge; motion (DESIGN.md, Motion). Tests: 59 passed (8 new in SafetyAndScreensTest). Checked in headless Chrome on a throwaway SQLite copy: start, commuter (guide, consent, waiting card), driver portrait and landscape, SUS form, admin dashboard map and SUS chart, 404 page.
+Not seen in a browser: the "Almost here!" alert and the PARA bar (need a moving jeepney with a known direction), Tagalog versions of the new texts, the Stop logs charts (no demo stop logs).
+Run after pulling: `php artisan migrate` (adds sus_responses.device_token and excluded), `php artisan view:clear`.
+
+## Improvements batch (15 Dec, asked by Patrick: "fix all")
+Done: wake lock no longer stacks listeners and is released when waiting ends; a 419 fetches a fresh token from /api/csrf and retries once (no reload loop); commuter page stops polling while hidden unless waiting; Leaflet committed in public/vendor/leaflet; nearest-jeepney headline; direction as buttons; "Add to home screen" offer; Tagalog for start, commuter and driver screens; migration drops unused stop_logs.type, stop_logs.nearest_m and onboard_events; README seeded-password note fixed. Tests: 51 passed (5 new in LanguageAndSessionTest).
+Run after pulling: `php artisan migrate`, `php artisan view:clear`.
 
 ## UI polish batch (15 Dec, approved by Patrick)
 Done: duplicate login line removed; (i) detail links; passenger direction label hidden; driver status line merged; admin intros collapsed; dashboard "Needs you" card and clickable stats; offline chip; GPS help; password Show/Hide, capital plates, errors under fields; Account approval badge; counter bump, STOP pulse, button rise, success fade, grey placeholders, Approve row flash. Fixed after screenshots: admin Drivers and Jeepneys tables now stack on phones; passenger map no longer hides the jeepney list.

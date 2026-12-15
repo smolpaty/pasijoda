@@ -249,4 +249,119 @@ tr.hl td{animation:rowflash 900ms ease-out 1}
   table.stack td.row{display:flex}
 }
 .passenger #map{height:32vh;min-height:200px;max-height:420px}
+/* passenger: the nearest jeepney in big type; direction buttons in the bottom sheet (any number of directions) */
+.nearest{text-align:center;padding:12px 14px;margin-bottom:12px}
+.nearest-dist{font-size:2rem;font-weight:800;color:var(--brand);line-height:1.15}
+.nearest.near .nearest-dist{color:var(--ok-fg)}
+.sheet .seg{margin:0;grid-template-columns:repeat(var(--n,2),1fr)}
+.seg .opt{border:0;background:none;font:inherit;font-weight:800;padding:0 4px;font-size:.95rem;line-height:1.15}
+.seg .opt.on{background:var(--brand);color:var(--on-brand)}
+.seg .opt:focus-visible{outline:3px solid var(--ink)}
+.seg .opt:disabled{cursor:default;opacity:.6}
+.seg .opt.on:disabled{opacity:1}
+/* ==== 15 Dec 2026: commuter, driver, survey and admin additions (docs/DESIGN.md) ==== */
+/* commuter: "Almost here!" alert, first-time guide, consent, waiting card, Show me */
+.near-alert{position:sticky;top:64px;z-index:1500;display:flex;align-items:center;gap:12px;background:var(--brand);color:var(--on-brand);border-radius:var(--r-l);padding:14px 16px;margin-bottom:12px}
+.near-alert b{font-size:1.3rem;display:block}
+.guide .steps.big{font-size:1.05rem;margin-bottom:12px}.guide .steps.big li{margin-bottom:6px}
+.consent{background:var(--soft);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.waitcard{display:flex;align-items:center;gap:14px;background:var(--soft);border-radius:var(--r);padding:10px 14px}
+.waitcard .dot{width:14px;height:14px;border-radius:50%;background:var(--ok);flex:none;position:relative}
+.wait-time{font-size:1.9rem;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1;color:var(--brand)}
+.mapwrap{position:relative}
+.mapbtn{position:absolute;top:10px;right:10px;z-index:500;background:var(--card);color:var(--brand);border-color:var(--line)}
+ul.list li.is-next{border-left:4px solid var(--brand);padding-left:10px}
+details#others{margin:10px 0 0}
+/* map pins: drop into place once; soft pulsing ring for you and the next jeepney */
+.pin.drop{animation:drop 420ms cubic-bezier(.3,1.6,.6,1) 1}
+.pin.live{position:relative}
+.pin.live::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:3px solid var(--brand);animation:live 1.8s ease-out infinite;pointer-events:none}
+.pin.me.live::after{border-color:var(--ink)}
+.leaflet-marker-icon.stale .pin.live::after{animation:none;opacity:0}
+/* driver: "PARA in 120 m" bar inside the STOP banner; landscape = banner left, counter right */
+.parabar{height:12px;border-radius:99px;background:rgba(255,255,255,.3);margin-top:14px;overflow:hidden;width:min(320px,80vw);margin-left:auto;margin-right:auto}
+.parabar span{display:block;height:100%;width:0;background:currentColor;border-radius:99px;transition:width 600ms ease-out}
+@media (orientation:landscape) and (max-height:600px){
+  .top{min-height:48px;padding:4px 12px}
+  .container.app{max-width:none}
+  .drv{display:grid;grid-template-columns:1.15fr 1fr;gap:12px;align-items:start}
+  .drv .banner.stop{min-height:0;padding:18px}
+  .drv .counter .btn{width:70px;height:70px;min-height:70px}
+  .drv .counter .num{font-size:2.8rem}
+}
+/* survey: one statement per screen with word answers */
+.progress{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin:4px 0 8px}
+.progress span{display:block;height:100%;width:0;background:var(--brand);transition:width 300ms ease-out}
+.sus-q{font-size:1.3rem;line-height:1.35;margin:6px 0 14px}
+.choices{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.choice{margin:0;font-weight:700;cursor:pointer}
+.choice input{position:absolute;opacity:0;width:1px;height:1px}
+.choice span{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;border:var(--bw) solid var(--line);border-radius:var(--r);background:var(--card);transition:background var(--t),border-color var(--t),transform var(--t)}
+.choice span b{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--soft);color:var(--brand);flex:none}
+.choice input:checked+span{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.choice input:checked+span b{background:var(--on-brand);color:var(--brand)}
+.choice input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
+.choice:active span{transform:scale(.98)}
+.sus-nav{display:flex;gap:10px;justify-content:space-between;margin-top:8px}
+.sus-nav .btn{flex:1}
+.sus-step{margin-bottom:18px}
+form.paged .sus-step{margin-bottom:0}
+form.paged .stepno{display:none}   /* the progress line above already says it */
+.drawtick{display:block;margin:4px auto 10px;fill:none;stroke:var(--ok);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.drawtick circle{stroke-dasharray:151;stroke-dashoffset:151;animation:draw 500ms ease-out forwards}
+.drawtick path{stroke-dasharray:40;stroke-dashoffset:40;animation:draw 320ms 420ms ease-out forwards}
+.ticksvg{color:var(--ok);display:block}
+/* error pages */
+.errpage{margin-top:24px}
+.errcode{font-size:3.6rem;font-weight:900;color:var(--soft);-webkit-text-stroke:2px var(--brand);line-height:1}
+/* live map, live count, charts */
+.livemap{height:46vh!important;min-height:280px;margin:10px 0}
+.livedot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ok);vertical-align:middle;position:relative}
+.livedot::after,.waitcard .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--ok);animation:live 1.8s ease-out infinite}
+.livecount{color:var(--muted);font-weight:700;margin:-4px 0 12px}
+.vbars{position:relative;display:grid;grid-template-columns:repeat(10,1fr);gap:6px;height:200px;align-items:end;padding-top:18px}
+.vbar{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.vfill{display:block;width:100%;height:var(--h);min-height:2px;background:var(--line);border-radius:6px 6px 0 0;transform-origin:bottom;animation:grow-y 500ms calc(var(--i,0) * 40ms) ease-out both}
+.vfill.above{background:var(--brand)}
+.vcount{font-weight:800;font-size:var(--fs-xs)}
+.vlabel{font-size:var(--fs-xs);color:var(--muted);margin-top:4px}
+.benchline{position:absolute;top:0;bottom:22px;left:var(--bench);border-left:2px dashed var(--bad);pointer-events:none}
+.hbars{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+.hbar{display:grid;grid-template-columns:5.5em 1fr auto;gap:10px;align-items:center}
+.hlabel{font-weight:700}
+.htrack{height:16px;background:var(--soft);border-radius:99px;overflow:hidden}
+.hfill{display:block;height:100%;width:var(--w);background:var(--brand);border-radius:99px;transform-origin:left;animation:grow-x 500ms calc(var(--i,0) * 60ms) ease-out both}
+.hval{font-weight:800;font-variant-numeric:tabular-nums;font-size:var(--fs-s)}
+tr.is-excluded td{opacity:.55}
+/* motion: one-shot effects */
+.card,.banner,.tile,.statusrow{animation:enter 260ms ease-out both}
+main>*:nth-child(2){animation-delay:40ms}main>*:nth-child(3){animation-delay:80ms}main>*:nth-child(4){animation-delay:120ms}main>*:nth-child(5){animation-delay:160ms}main>*:nth-child(n+6){animation-delay:200ms}
+.sheet{animation:sheet-up 320ms ease-out both}
+.swap{animation:swap 220ms ease-out 1}
+.slidein{animation:slidein 320ms cubic-bezier(.2,1.2,.4,1) 1,pulse 260ms 320ms ease-out 1}
+.rise-in{animation:rise 200ms ease-out 1}
+.slide-l{animation:slide-l 240ms ease-out 1}.slide-r{animation:slide-r 240ms ease-out 1}
+.msg.ok:not(:empty)::before{animation:pop 300ms cubic-bezier(.3,1.6,.6,1) 1}
+.skel span{background:linear-gradient(90deg,var(--line) 0%,var(--soft) 50%,var(--line) 100%);background-size:200% 100%;animation:shimmer 1.3s linear infinite}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+@keyframes sheet-up{from{transform:translateY(100%)}}
+@keyframes swap{from{opacity:.35}}
+@keyframes slidein{from{opacity:0;transform:translateY(-24px)}}
+@keyframes slide-l{from{opacity:0;transform:translateX(28px)}}
+@keyframes slide-r{from{opacity:0;transform:translateX(-28px)}}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.25)}}
+@keyframes drop{0%{transform:translateY(-36px);opacity:0}60%{opacity:1}}
+@keyframes live{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.1);opacity:0}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes grow-y{from{transform:scaleY(0)}}
+@keyframes grow-x{from{transform:scaleX(0)}}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+/* page transitions between pages of the site (Chrome and Edge; other browsers just switch pages) */
+@media (prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  ::view-transition-old(root){animation:vt-out 160ms ease-in both}
+  ::view-transition-new(root){animation:vt-in 220ms ease-out both}
+}
+@keyframes vt-out{to{opacity:0}}
+@keyframes vt-in{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}

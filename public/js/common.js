@@ -31,11 +31,37 @@
     if (f && f.action && /\/logout\/?$/.test(f.action)) PS.clearLocal();
   });
 
+  // ---- language: Tagalog strings come from lang/fil.json (window.PS_LANG); English is the key itself ----
+  PS.T = window.PS_LANG || {};
+  // PS.t('About :dist away', { dist: '400 m' })
+  PS.t = function (s, vars) {
+    let r = PS.T[s] || s;
+    if (vars) Object.keys(vars).forEach((k) => { r = r.split(':' + k).join(vars[k]); });
+    return r;
+  };
+
   // Keep the screen on while a page needs GPS (a locked phone stops location updates).
+  // Safe to call many times: one lock, one listener. The browser drops the lock when the page is hidden,
+  // so it is taken again when the page comes back. PS.releaseAwake() lets the screen sleep again.
+  let wakeWanted = false, wakeLock = null, wakePending = false, wakeHooked = false;
+  const takeWake = async () => {
+    if (!wakeWanted || wakeLock || wakePending || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    wakePending = true;
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+      if (!wakeWanted) PS.releaseAwake();   // released while the request was pending
+    } catch (e) { /* not available */ }
+    finally { wakePending = false; }
+  };
   PS.keepAwake = function () {
-    const go = async () => { try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) { /* not available */ } };
-    go();
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') go(); });
+    wakeWanted = true;
+    if (!wakeHooked) { wakeHooked = true; document.addEventListener('visibilitychange', takeWake); }
+    takeWake();
+  };
+  PS.releaseAwake = function () {
+    wakeWanted = false;
+    if (wakeLock) { const l = wakeLock; wakeLock = null; l.release().catch(() => { /* already released */ }); }
   };
 
   // ---- API ---------------------------------------------------------------
@@ -44,7 +70,21 @@
   }
   PS.ApiError = ApiError;
 
-  PS.api = async function (method, path, body) {
+  // A 419 means the session (and its CSRF token) expired. Fetch a fresh token once and retry,
+  // instead of reloading the page (a reload in the polling loop would throw away what the user was doing).
+  let csrfRefresh = null;
+  PS.refreshCsrf = function () {
+    if (!csrfRefresh) {
+      csrfRefresh = fetch(PS.url('/api/csrf'), { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d && d.token) { PS.csrf = d.token; const m = document.querySelector('meta[name="csrf-token"]'); if (m) m.content = d.token; return true; } return false; })
+        .catch(() => false)
+        .finally(() => { csrfRefresh = null; });
+    }
+    return csrfRefresh;
+  };
+
+  PS.api = async function (method, path, body, retried) {
     const opts = {
       method, credentials: 'same-origin',
       headers: { Accept: 'application/json', 'X-CSRF-TOKEN': PS.csrf, 'X-Requested-With': 'XMLHttpRequest', 'X-Guest-Token': PS.guestToken() },
@@ -55,7 +95,10 @@
     catch (e) { const err = new Error('network'); err.network = true; throw err; }
     let data = null;
     try { data = await res.json(); } catch (e) { /* no body */ }
-    if (res.status === 419) { location.reload(); }
+    if (res.status === 419) {
+      if (!retried && await PS.refreshCsrf()) return PS.api(method, path, body, true);
+      throw new ApiError(419, { message: PS.t('Your session expired. Please reload the page.') });
+    }
     if (!res.ok) throw new ApiError(res.status, data);
     return data;
   };
@@ -97,13 +140,14 @@
 
   // ---- formatting ---------------------------------------------------------
   PS.fmtDist = (m) => (m == null ? '-' : (m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2) + ' km'));
-  PS.fmtAge = (s) => (s == null ? '-' : s < 60 ? Math.round(s) + ' s ago' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago');
+  PS.fmtAge = (s) => (s == null ? '-' : PS.t(s < 60 ? ':n s ago' : s < 3600 ? ':n min ago' : s < 86400 ? ':n h ago' : ':n days ago',
+    { n: Math.round(s < 60 ? s : s < 3600 ? s / 60 : s < 86400 ? s / 3600 : s / 86400) }));
 
   // ---- GPS ----------------------------------------------------------------
   PS.pos = null;
   PS.fixListeners = [];
   PS.startGps = function (onPos, onErr) {
-    if (!('geolocation' in navigator)) { onErr && onErr({ message: 'This browser has no location support.' }); return; }
+    if (!('geolocation' in navigator)) { onErr && onErr({ message: PS.t('This browser has no location support.') }); return; }
     navigator.geolocation.watchPosition((p) => {
       PS.pos = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, speed: p.coords.speed, ts: Date.now() };
       PS.fixListeners.forEach((fn) => { try { fn(PS.pos); } catch (e) { /* keep going */ } });
@@ -111,10 +155,10 @@
     }, (e) => onErr && onErr(e), { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   };
   PS.getFreshPosition = () => new Promise((resolve, reject) => {
-    if (!('geolocation' in navigator)) return reject(new Error('This browser has no location support.'));
+    if (!('geolocation' in navigator)) return reject(new Error(PS.t('This browser has no location support.')));
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
-      (e) => reject(new Error(e.code === 1 ? 'Location permission was refused.' : 'Could not get your position.')),
+      (e) => reject(new Error(PS.t(e.code === 1 ? 'Location permission was refused.' : 'Could not get your position.'))),
       { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   });
 
@@ -124,7 +168,7 @@
     if (ok !== undefined) PS.netOk = ok;
     const n = document.getElementById('net'); if (!n) return;
     const q = PS.queueSize();
-    n.textContent = PS.netOk ? (q ? 'Online \u00b7 sending ' + q : 'Online') : (q ? 'Offline \u00b7 ' + q + ' saved' : 'Offline');
+    n.textContent = PS.netOk ? (q ? PS.t('Online \u00b7 sending :n', { n: q }) : PS.t('Online')) : (q ? PS.t('Offline \u00b7 :n saved', { n: q }) : PS.t('Offline'));
     n.className = 'badge ' + (PS.netOk && !q ? 'ok' : 'warn');
   };
   PS.bump = function (el, cls) {   // one short pulse; restarts if already running
@@ -135,8 +179,8 @@
     if (!el) return;
     if (!err) { el.hidden = true; return; }
     el.innerHTML = window.isSecureContext === false
-      ? '<b>This page must open with https.</b> Ask the admin for the secure link.'
-      : '<b>Location is off.</b><ol class="steps"><li>Open your phone Settings and turn Location <b>On</b>.</li><li>Come back here, reload the page and tap <b>Allow</b>.</li></ol>';
+      ? PS.t('<b>This page must open with https.</b> Ask the admin for the secure link.')
+      : PS.t('<b>Location is off.</b><ol class="steps"><li>Open your phone Settings and turn Location <b>On</b>.</li><li>Come back here, reload the page and tap <b>Allow</b>.</li></ol>');
     el.hidden = false;
   };
 
@@ -197,11 +241,79 @@ PS.makeMap = function (elId, route) {
     jeep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M3 11h18M7 20v-3M17 20v-3"/></svg>',
     wait: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
   };
+  // Extra classes after the kind: "drop" (falls into place once), "live" (soft ring that pulses, for "you" and the nearest jeepney).
   PS.icon = (_legacy, cls) => {
     const kind = (cls || '').split(' ')[0];
     const me = kind === 'me';
     const size = me ? 22 : 38;
     return L.divIcon({ html: '<div class="pin ' + (cls || '') + '">' + (me ? '' : (PIN_SVG[kind] || PIN_SVG.wait)) + '</div>', className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
+  };
+
+  // ---- "Add to home screen" (Android Chrome and Edge fire beforeinstallprompt; iPhone has no such event) ----
+  PS.installEvt = null;
+  const installBox = () => document.getElementById('install');
+  const noInstall = () => { try { return localStorage.getItem('ps_noinstall') === '1'; } catch (e) { return false; } };
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    PS.installEvt = e;
+    const box = installBox();
+    if (box && !noInstall()) box.hidden = false;
+  });
+  window.addEventListener('appinstalled', () => { PS.installEvt = null; const box = installBox(); if (box) box.hidden = true; });
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest && e.target.closest('#btn-install, #btn-install-no');
+    if (!t) return;
+    const box = installBox();
+    if (box) box.hidden = true;
+    if (t.id === 'btn-install-no') { try { localStorage.setItem('ps_noinstall', '1'); } catch (x) { /* none */ } return; }
+    if (PS.installEvt) { const ev = PS.installEvt; PS.installEvt = null; ev.prompt(); try { await ev.userChoice; } catch (x) { /* dismissed */ } }
+  });
+
+  // ---- motion (docs/DESIGN.md, Motion). Phones set to "reduce motion" get the end state at once. ----
+  PS.calm = function () { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
+
+  // Slide a map marker to its new position instead of jumping (about 0.8 s). A newer call replaces a running one.
+  PS.glide = function (marker, ll, ms) {
+    if (!marker) return;
+    const to = L.latLng(ll);
+    const from = marker.getLatLng();
+    if (marker._psAnim) cancelAnimationFrame(marker._psAnim);
+    // no animation for "reduce motion", hidden pages, or big jumps (> ~1 km: a new trip, not movement)
+    if (PS.calm() || document.hidden || !from || from.distanceTo(to) > 1000) { marker.setLatLng(to); return; }
+    const t0 = performance.now(), dur = ms || 800;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);   // ease-out
+      marker.setLatLng([from.lat + (to.lat - from.lat) * e, from.lng + (to.lng - from.lng) * e]);
+      marker._psAnim = k < 1 ? requestAnimationFrame(step) : null;
+    };
+    marker._psAnim = requestAnimationFrame(step);
+  };
+
+  // Count a number to its new value (about 0.4 s). fmt turns the number into text (default: whole number).
+  PS.roll = function (el, to, fmt, ms) {
+    if (!el) return;
+    fmt = fmt || ((n) => String(Math.round(n)));
+    const from = el._psVal;
+    el._psVal = to;
+    if (el._psAnim) cancelAnimationFrame(el._psAnim);
+    if (from == null || to == null || from === to || PS.calm() || document.hidden) { el.textContent = to == null ? '-' : fmt(to); return; }
+    const t0 = performance.now(), dur = ms || 400;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(k < 1 ? from + (to - from) * e : to);
+      el._psAnim = k < 1 ? requestAnimationFrame(step) : null;
+    };
+    el._psAnim = requestAnimationFrame(step);
+  };
+
+  // Night mode for the driver screen: automatic from 6 pm to 6 am, unless the driver chose in the last 12 hours.
+  PS.nightAuto = function () { const h = new Date().getHours(); return h >= 18 || h < 6; };
+  PS.nightChoice = function () {
+    try { const v = JSON.parse(localStorage.getItem('ps_night_choice') || 'null'); return v && Date.now() - v.t < 12 * 3600 * 1000 ? v.on : null; } catch (e) { return null; }
+  };
+  PS.setNight = function (on) {
+    document.documentElement.classList.toggle('night', on);
+    try { localStorage.setItem('ps_night_choice', JSON.stringify({ on: on, t: Date.now() })); } catch (e) { /* not available */ }
   };
 
   // ---- feedback: every press shows a result -------------------------------

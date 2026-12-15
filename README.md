@@ -37,8 +37,8 @@ php artisan schedule:work
 ## Accounts (from the seeder; change the passwords)
 | Role | Email | Password |
 |---|---|---|
-| Admin | admin@pasijoda.test | password |
-| Driver | driver@pasijoda.test | password |
+| Admin | admin@pasijoda.test | printed once by `php artisan migrate --seed` (or `SEED_PASSWORD` in .env) |
+| Driver | driver@pasijoda.test | same as the admin |
 | Passenger | none needed | guest mode, or register on the site |
 
 Drivers must log in. Only the admin creates driver accounts (Admin > Drivers).

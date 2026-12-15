@@ -323,6 +323,11 @@ class AdminController extends Controller
             $byScenario[$code] = ['pickups' => $g->count(), 'z' => $g->where('is_zero_demand', true)->count()];
         }
         ksort($byScenario);
+        $byRun = [];   // for the chart: zero demand percentage per test run
+        foreach ($pickups->whereNotNull('run_id')->groupBy('run_id') as $run => $g) {
+            $byRun[$run] = ['pickups' => $g->count(), 'z' => $g->where('is_zero_demand', true)->count()];
+        }
+        ksort($byRun);
 
         return view('admin.stops', [
             'logs' => (clone $base)->with(['vehicle', 'driver'])->latest('started_at')->limit(200)->get(),
@@ -337,6 +342,7 @@ class AdminController extends Controller
             'staObserved' => $z * $tBar,                                               // equation 8
             'staLogged' => $meanPickup !== null ? $z * $meanPickup : null,
             'byScenario' => $byScenario,
+            'byRun' => $byRun,
             'runs' => Run::orderByDesc('id')->limit(50)->get(),
             'filters' => ['run' => $request->input('run'), 'scenario' => $request->input('scenario')],
         ]);
@@ -400,13 +406,47 @@ class AdminController extends Controller
     public function sus()
     {
         $all = SusResponse::latest()->get();
+        $counted = $all->where('excluded', false);   // excluded responses are listed but not used
         $byType = [];
         foreach (['passenger', 'driver'] as $t) {
-            $scores = $all->where('respondent_type', $t)->pluck('score')->all();
+            $scores = $counted->where('respondent_type', $t)->pluck('score')->all();
             $byType[$t] = ['n' => count($scores), 'mean' => SusService::mean($scores)];
         }
-        $overall = SusService::mean($all->pluck('score')->all());
+        $overall = SusService::mean($counted->pluck('score')->all());
+        // score spread in bands of 10 (0-9, 10-19, ... 90-100) for the chart
+        $bands = array_fill(0, 10, 0);
+        foreach ($counted as $r) {
+            $bands[min(9, (int) floor($r->score / 10))]++;
+        }
         return view('admin.sus', ['all' => $all->take(100), 'byType' => $byType, 'overall' => $overall,
-            'n' => $all->count(), 'benchmark' => (float) config('pickup.sus_benchmark')]);
+            'n' => $counted->count(), 'nExcluded' => $all->count() - $counted->count(), 'bands' => $bands,
+            'benchmark' => (float) config('pickup.sus_benchmark')]);
+    }
+
+    /** Leave a response out of the means (test answers, duplicates), or put it back. */
+    public function susExclude(SusResponse $response)
+    {
+        $response->excluded = !$response->excluded;
+        $response->save();
+        return back()->with('status', 'Response #' . $response->id . ($response->excluded ? ' excluded.' : ' counted again.'));
+    }
+
+    // ---------------------------- live map (dashboard) ----------------------------
+
+    /** Jeepneys and active waiting passengers, for the dashboard map. Polled every few seconds. */
+    public function live(PickupService $service)
+    {
+        $service->expireStale();
+        $stale = (int) Setting::val('stale_after_s');
+        $vehicles = Vehicle::whereNotNull('position_at')->get()->map(function (Vehicle $v) use ($stale) {
+            $age = max(0, now()->diffInSeconds($v->position_at));
+            return ['id' => $v->id, 'plate' => $v->plate, 'lat' => $v->lat, 'lng' => $v->lng, 'line' => $v->line,
+                'on_board' => (int) $v->on_board, 'capacity' => (int) $v->capacity, 'age_s' => $age, 'stale' => $age > $stale];
+        })->values();
+        $waiting = WaitingIndication::active()->get(['id', 'lat', 'lng', 'line', 'created_at'])->map(fn ($w) => [
+            'id' => $w->id, 'lat' => $w->lat, 'lng' => $w->lng, 'line' => $w->line,
+            'since_s' => $w->created_at ? max(0, now()->diffInSeconds($w->created_at)) : null,
+        ])->values();
+        return response()->json(['vehicles' => $vehicles, 'waiting' => $waiting, 'server_time' => now()->toIso8601String()]);
     }
 }

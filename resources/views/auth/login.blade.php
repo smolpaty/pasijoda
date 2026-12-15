@@ -14,6 +14,9 @@
             @include('partials.error', ['name' => 'email'])
             @include('partials.password', ['id' => 'password', 'name' => 'password', 'label' => 'Password', 'auto' => 'current-password'])
             <label class="check"><input type="checkbox" name="remember" value="1"> Keep me logged in</label>
+            <details class="how"><summary>Forgot your password?</summary>
+                <p class="muted mt0">Drivers: ask the admin to set a new one (Admin &gt; Drivers). Commuters: you can keep using the map as a guest, no account needed.</p>
+            </details>
             <p class="mb0"><button class="btn big" type="submit">@include('partials.icon', ['ic' => 'user']) Log in</button></p>
         </form>
     </div>

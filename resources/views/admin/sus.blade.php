@@ -5,7 +5,7 @@
     <h2>System Usability Scale results</h2>
 
     <div class="grid stats">
-        <div class="card stat"><div class="n">{{ $n }}</div><div class="muted">Responses</div></div>
+        <div class="card stat"><div class="n">{{ $n }}</div><div class="muted">Responses counted</div></div>
         <div class="card stat"><div class="n">{{ $overall !== null ? number_format($overall, 1) : '-' }}</div><div class="muted">Mean SUS (all)</div></div>
         <div class="card stat"><div class="n">{{ $byType['passenger']['mean'] !== null ? number_format($byType['passenger']['mean'], 1) : '-' }}</div><div class="muted">Passengers (n = {{ $byType['passenger']['n'] }})</div></div>
         <div class="card stat"><div class="n">{{ $byType['driver']['mean'] !== null ? number_format($byType['driver']['mean'], 1) : '-' }}</div><div class="muted">Drivers (n = {{ $byType['driver']['n'] }})</div></div>
@@ -20,20 +20,43 @@
         </p>
     </div>
 
+    @php $maxBand = max(1, max($bands)); @endphp
+    <div class="card">
+        <h3>Score spread</h3>
+        <p class="muted mt0">Counted responses per score band. The dashed line is the benchmark ({{ $benchmark }}).@if ($nExcluded) {{ $nExcluded }} excluded response(s) are not shown.@endif</p>
+        <div class="vbars" style="--bench: {{ $benchmark }}%" role="img" aria-label="SUS score spread in bands of 10, with the benchmark at {{ $benchmark }}">
+            @foreach ($bands as $i => $c)
+                <div class="vbar" title="{{ $i * 10 }}–{{ $i === 9 ? 100 : $i * 10 + 9 }}: {{ $c }}">
+                    <span class="vcount">{{ $c ?: '' }}</span>
+                    <span class="vfill {{ ($i * 10 + 5) >= $benchmark ? 'above' : '' }}" style="--h: {{ round($c / $maxBand * 100) }}%; --i: {{ $i }}"></span>
+                    <span class="vlabel">{{ $i * 10 }}</span>
+                </div>
+            @endforeach
+            <span class="benchline" aria-hidden="true"></span>
+        </div>
+    </div>
+
     <div class="card scroll">
-        <table>
-            <thead><tr><th>#</th><th>Type</th><th>Answers (items 1–10)</th><th>Score</th><th>Date</th></tr></thead>
+        <table class="stack">
+            <thead><tr><th>#</th><th>Type</th><th>Answers (items 1–10)</th><th>Score</th><th>Date</th><th>Counted</th></tr></thead>
             <tbody>
             @forelse ($all as $r)
-                <tr>
-                    <td>{{ $r->id }}</td>
-                    <td>{{ ucfirst($r->respondent_type) }}</td>
-                    <td>{{ implode(', ', $r->answers) }}</td>
-                    <td>{{ number_format($r->score, 1) }}</td>
-                    <td>{{ $r->created_at->format('Y-m-d H:i') }}</td>
+                <tr class="{{ $r->excluded ? 'is-excluded' : '' }}">
+                    <td data-label="#">{{ $r->id }}</td>
+                    <td data-label="Type">{{ ucfirst($r->respondent_type) }}</td>
+                    <td data-label="Answers">{{ implode(', ', $r->answers) }}</td>
+                    <td data-label="Score">{{ number_format($r->score, 1) }}</td>
+                    <td data-label="Date">{{ $r->created_at->format('Y-m-d H:i') }}</td>
+                    <td data-label="Counted">
+                        <form method="POST" action="{{ route('admin.sus.exclude', $r) }}" class="row">
+                            @csrf
+                            <span class="badge {{ $r->excluded ? 'warn' : 'ok' }}">{{ $r->excluded ? 'Excluded' : 'Counted' }}</span>
+                            <button class="btn small grey" type="submit">{{ $r->excluded ? 'Count again' : 'Exclude' }}</button>
+                        </form>
+                    </td>
                 </tr>
             @empty
-                <tr><td colspan="5" class="muted">No responses yet.</td></tr>
+                <tr><td colspan="6" class="muted">No responses yet.</td></tr>
             @endforelse
             </tbody>
         </table>
