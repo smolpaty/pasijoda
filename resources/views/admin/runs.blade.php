@@ -40,7 +40,7 @@
                         <input type="hidden" name="note" value="stop">
                         <button class="btn small" type="submit" title="Tap when the jeepney really stops">Observer: it stopped now</button>
                     </form>
-                    <form method="POST" action="{{ route('admin.runs.end', $r) }}">@csrf<button class="btn small grey" type="submit">End run</button></form>
+                    <form method="POST" action="{{ route('admin.runs.end', $r) }}">@csrf<button class="btn small grey" type="submit" data-hold="Hold to end the run">End run</button></form>
                 </div>
                 @if ($mark)<p class="muted">Scenario {{ $mark->code }} running since {{ $mark->started_at->format('H:i:s') }}.</p>@endif
             @endif

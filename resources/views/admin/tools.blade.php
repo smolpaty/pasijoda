@@ -25,13 +25,13 @@
 
     <h2>Administrators</h2>
     <div class="card scroll">
-        <table>
+        <table class="stack">
             <thead><tr><th>Name</th><th>Email</th><th></th></tr></thead>
             <tbody>
             @foreach ($admins as $a)
                 <tr>
-                    <td>{{ $a->name }}</td>
-                    <td>{{ $a->email }}</td>
+                    <td data-label="Name">{{ $a->name }}</td>
+                    <td data-label="Email">{{ $a->email }}</td>
                     <td>
                         @if ($a->id !== auth()->id())
                             <form method="POST" action="{{ route('admin.tools.admins.destroy', $a) }}" onsubmit="return confirm('Delete this admin account?')">@csrf @method('DELETE')<button class="btn small danger" type="submit">Delete</button></form>

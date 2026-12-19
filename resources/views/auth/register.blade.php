@@ -1,5 +1,6 @@
 {{-- Restyled 15122026; was 12102026 pat Unified Auth. Same form fields and route. --}}
 @extends('layouts.app')
+@section('main_class', 'authpage')
 @section('title', 'Create account')
 @section('inline_errors', 'name,email,plate,password')
 
@@ -7,7 +8,8 @@
     @php $sel = old('role', $role); @endphp
     <div class="card narrow">
         @include('auth._tabs')
-        <h2>Create account</h2>
+        <h2 class="mb-xs">New to PASIJODA?</h2>
+        <p class="muted mt0">Choose who you are, then fill in your details.</p>
         <form method="POST" action="{{ route('register') }}">
             @csrf
             <div class="seg" role="radiogroup" aria-label="I am a">

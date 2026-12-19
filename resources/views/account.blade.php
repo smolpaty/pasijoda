@@ -4,11 +4,14 @@
 @section('inline_errors', 'plate,current_password,password')
 
 @section('content')
-    <div class="card narrow">
+    {{-- 19122026 ai: wrapper classes only, for the two-column layout on wide screens (DECISIONS Dec 19 desktop) --}}
+    <div class="card acct">
         <h2>My account</h2>
         {{-- 15122026 ai: role as a badge (DECISIONS UI-2) --}}
         <p class="muted">{{ auth()->user()->name }} &middot; {{ auth()->user()->email }} <span class="badge">{{ ['admin' => 'Admin', 'driver' => 'Driver', 'passenger' => 'Commuter'][auth()->user()->role] ?? ucfirst(auth()->user()->role) }}</span></p>
+        <div class="acct-cols">
         @if (auth()->user()->isDriver())
+            <section>
             <h3>My jeepney</h3>
             <form method="POST" action="{{ route('account.vehicle') }}">
                 @csrf
@@ -19,7 +22,9 @@
                     Status: <span class="badge {{ auth()->user()->approved ? 'ok' : 'warn' }}">{{ auth()->user()->approved ? 'Approved' : 'Waiting for approval' }}</span></p>
                 <p><button class="btn" type="submit">Save jeepney</button></p>
             </form>
+            </section>
         @endif
+        <section>
         <h3>Change password</h3>
         <form method="POST" action="{{ route('account.password') }}">
             @csrf
@@ -28,6 +33,8 @@
             @include('partials.password', ['id' => 'password_confirmation', 'name' => 'password_confirmation', 'label' => 'Confirm new password', 'auto' => 'new-password'])
             <p><button class="btn" type="submit">Change password</button></p>
         </form>
+        </section>
+        </div>
     </div>
 @endsection
 {{-- 12102026 end pat --}}

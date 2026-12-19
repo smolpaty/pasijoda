@@ -9,8 +9,9 @@
     </details>
 
     <div class="card">
+        <label for="run" class="mt0">Run to replay</label>
         <div class="row">
-            <select id="run">@foreach ($runs as $r)<option value="{{ $r->id }}">Run #{{ $r->id }} · {{ $r->vehicle?->plate }} · {{ $r->mode }} · {{ $r->started_at->format('m-d H:i') }}</option>@endforeach</select>
+            <select id="run">@if ($runs->isEmpty())<option value="">No recorded runs yet</option>@endif @foreach ($runs as $r)<option value="{{ $r->id }}">Run #{{ $r->id }} · {{ $r->vehicle?->plate }} · {{ $r->mode }} · {{ $r->started_at->format('m-d H:i') }}</option>@endforeach</select>
             <button class="btn" id="load" type="button">Load</button>
             <span id="info" class="muted"></span>
         </div>

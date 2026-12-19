@@ -64,14 +64,16 @@
         items.forEach(function (it) { seen[it.id] = 1; if (!store[it.id]) store[it.id] = make(it).addTo(map); else update(store[it.id], it); });
         Object.keys(store).forEach(function (id) { if (!seen[id]) { map.removeLayer(store[id]); delete store[id]; } });
       }
+      // phones: labels show on tap (plate only), so nearby jeepneys do not cover each other; wider screens keep plate and count always visible
+      function lab(v) { return window.matchMedia('(max-width: 600px)').matches ? v.plate : v.plate + ' · ' + v.on_board + '/' + v.capacity; }
       async function tick() {
         clearTimeout(timer);
         try {
           var d = await PS.api('GET', '/admin/live');
           sync(d.vehicles, jeeps, function (v) {
             return L.marker([v.lat, v.lng], { icon: PS.icon('', 'jeep'), zIndexOffset: 1000 })   // jeepneys above waiting pins
-              .bindTooltip(v.plate + ' · ' + v.on_board + '/' + v.capacity, { permanent: true, direction: 'top', offset: [0, -18], className: 'dist-tip' });
-          }, function (m, v) { PS.glide(m, [v.lat, v.lng]); m.setTooltipContent(v.plate + ' · ' + v.on_board + '/' + v.capacity); });
+              .bindTooltip(lab(v), { permanent: !window.matchMedia('(max-width: 600px)').matches, direction: 'top', offset: [0, -18], className: 'dist-tip' });
+          }, function (m, v) { PS.glide(m, [v.lat, v.lng]); m.setTooltipContent(lab(v)); });
           Object.keys(jeeps).forEach(function (id) {
             var v = d.vehicles.find(function (x) { return String(x.id) === id; }), el = jeeps[id].getElement();
             if (v && el) el.classList.toggle('stale', v.stale);

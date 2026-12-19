@@ -167,6 +167,19 @@
   "When you started and stopped waiting, and whether you boarded.": "Kung kailan ka nagsimula at tumigil maghintay, at kung nakasakay ka.",
   "You do not need an account. Your name is not recorded unless you register. The GPS trail of your wait is deleted shortly after you board; the waiting record is deleted after 30 days.": "Hindi kailangan ng account. Hindi naitatala ang pangalan mo maliban kung mag-register ka. Binubura ang GPS trail ng paghihintay mo ilang saglit matapos kang makasakay; ang record ng paghihintay ay binubura pagkalipas ng 30 araw.",
   "Drivers see only a pin on the map, not who you are. The records are used only to measure how well the system works.": "Pin lang sa mapa ang nakikita ng drayber, hindi kung sino ka. Ginagamit lang ang mga record para sukatin kung gaano kahusay gumagana ang system.",
-  "You can stop at any time: tap \"Cancel waiting\" or close the page.": "Puwede kang tumigil kahit kailan: pindutin ang \"Huwag nang maghintay\" o isara ang page.",
-  "Back to the map": "Bumalik sa mapa"
+  "You can stop at any time: hold \"Cancel waiting\" or close the page.": "Puwede kang tumigil kahit kailan: pindutin nang matagal ang \"Huwag nang maghintay\" o isara ang page.",
+  "Back to the map": "Bumalik sa mapa",
+  "Jeepneys stop where people are actually waiting.": "Humihinto ang jeep kung saan may talagang naghihintay.",
+  "Hold to confirm": "Pindutin nang matagal para ituloy",
+  "Hold to cancel": "Pindutin nang matagal para kanselahin",
+  "Hold to end the stop": "Pindutin nang matagal para tapusin ang hinto",
+  "Finding your location...": "Hinahanap ang lokasyon mo...",
+  "Drivers can see you": "Nakikita ka na ng drayber",
+  "Saved on your phone": "Naka-save sa phone mo",
+  "Dark / light screen": "Madilim / maliwanag na screen",
+  "PASSENGER AHEAD": "MAY PASAHERO SA UNAHAN",
+  ":dist ahead. Get ready to stop.": ":dist sa unahan. Maghanda nang huminto.",
+  "Then": "Kasunod",
+  "±:err": "±:err",
+  "Loading map...": "Nilo-load ang mapa..."
 }

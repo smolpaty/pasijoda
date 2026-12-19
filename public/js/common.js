@@ -139,7 +139,7 @@
   window.addEventListener('online', () => PS.flush());
 
   // ---- formatting ---------------------------------------------------------
-  PS.fmtDist = (m) => (m == null ? '-' : (m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2) + ' km'));
+  PS.fmtDist = (m) => (m == null ? '-' : (m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(m < 10000 ? 1 : 0) + ' km'));
   PS.fmtAge = (s) => (s == null ? '-' : PS.t(s < 60 ? ':n s ago' : s < 3600 ? ':n min ago' : s < 86400 ? ':n h ago' : ':n days ago',
     { n: Math.round(s < 60 ? s : s < 3600 ? s / 60 : s < 86400 ? s / 3600 : s / 86400) }));
 
@@ -162,7 +162,7 @@
       { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   });
 
-  // ---- feedback helpers (docs/DESIGN.md) ------------------------------------
+  // ---- feedback helpers ------------------------------------
   PS.netOk = true;
   PS.setNet = function (ok) {   // one chip: Online / Online - sending N / Offline - N saved
     if (ok !== undefined) PS.netOk = ok;
@@ -195,11 +195,17 @@
     }
   };
 
-PS.LINE_COLORS = { 1: '#0b6b63', 2: '#6a4fb3' };   // same as --line1 / --line2 in app.css
+// Route line colours come from --line1 / --line2 in app.css (brighter at night), with a fallback.
+PS.LINE_COLORS = { 1: '#007a6d', 2: '#6a4fb3' };
+PS.lineColor = (n) => { try { return getComputedStyle(document.documentElement).getPropertyValue('--line' + n).trim() || PS.LINE_COLORS[n] || '#555'; } catch (e) { return PS.LINE_COLORS[n] || '#555'; } };
+PS.casingColor = () => { try { return getComputedStyle(document.documentElement).getPropertyValue('--casing').trim() || '#ffffff'; } catch (e) { return '#ffffff'; } };
+const themedLines = [];
+// Recolour route lines when the screen switches between day and night.
+PS.restyleLines = () => themedLines.forEach(([casing, pl, n]) => { casing.setStyle({ color: PS.casingColor() }); pl.setStyle({ color: PS.lineColor(n) }); });
 
-PS.makeMap = function (elId, route) {
+PS.makeMap = function (elId, route, opts) {
   const center = (route && route.center) || [14.3294, 120.9367];
-  const map = L.map(elId, { zoomControl: true, inertia: false, maxBoundsViscosity: 1.0 }).setView(center, 15);
+  const map = L.map(elId, { zoomControl: !(opts && opts.zoomControl === false), inertia: false, maxBoundsViscosity: 1.0 }).setView(center, 15);
 
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; OpenStreetMap contributors',
@@ -208,9 +214,15 @@ PS.makeMap = function (elId, route) {
   const lines = (route && route.loaded && route.lines) ? route.lines.filter((l) => l.points.length > 1) : [];
   if (lines.length) {
     let bounds = null;
-    lines.forEach((l) => {
-      const pl = L.polyline(l.points, { color: PS.LINE_COLORS[l.line] || '#555', weight: l.line === 2 ? 4 : 6, opacity: 0.8 })
+    // outlines first, then the coloured lines on top, so one line's outline never hides the other line
+    const casings = lines.map((l) => L.polyline(l.points, { color: PS.casingColor(), weight: l.line === 2 ? 8 : 10, opacity: 0.9, interactive: false }).addTo(map));
+    lines.forEach((l, i) => {
+      // A light outline under each line, and line 2 dashed, so the two directions stay apart where they share a road.
+      const two = l.line === 2;
+      const casing = casings[i];
+      const pl = L.polyline(l.points, { color: PS.lineColor(l.line), weight: two ? 4 : 6, opacity: 1, dashArray: two ? '10 8' : null, lineCap: two ? 'butt' : 'round' })
         .bindTooltip(l.name, { sticky: true }).addTo(map);
+      themedLines.push([casing, pl, l.line]);
       bounds = bounds ? bounds.extend(pl.getBounds()) : pl.getBounds();
     });
     bounds = bounds.pad(0.05);
@@ -269,7 +281,7 @@ PS.makeMap = function (elId, route) {
     if (PS.installEvt) { const ev = PS.installEvt; PS.installEvt = null; ev.prompt(); try { await ev.userChoice; } catch (x) { /* dismissed */ } }
   });
 
-  // ---- motion (docs/DESIGN.md, Motion). Phones set to "reduce motion" get the end state at once. ----
+  // ---- motion (motion). Phones set to "reduce motion" get the end state at once. ----
   PS.calm = function () { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
 
   // Slide a map marker to its new position instead of jumping (about 0.8 s). A newer call replaces a running one.
@@ -311,8 +323,14 @@ PS.makeMap = function (elId, route) {
   PS.nightChoice = function () {
     try { const v = JSON.parse(localStorage.getItem('ps_night_choice') || 'null'); return v && Date.now() - v.t < 12 * 3600 * 1000 ? v.on : null; } catch (e) { return null; }
   };
+  PS.applyNight = function (on) {
+    const el = document.documentElement;
+    if (el.classList.contains('night') === on) return;
+    el.classList.toggle('night', on);
+    if (PS.restyleLines) PS.restyleLines();
+  };
   PS.setNight = function (on) {
-    document.documentElement.classList.toggle('night', on);
+    PS.applyNight(on);
     try { localStorage.setItem('ps_night_choice', JSON.stringify({ on: on, t: Date.now() })); } catch (e) { /* not available */ }
   };
 
@@ -329,4 +347,129 @@ PS.makeMap = function (elId, route) {
     try { return await fn(); }
     finally { btn.classList.remove('busy'); btn.removeAttribute('aria-busy'); btn.innerHTML = html; }
   };
+
+  // ==== motion batch 19122026: hold to confirm, button to progress, sliding pill, number pop-in, list reveal, error shake ====
+
+  // Hold to confirm: fn runs only after the button is held for ms (default 800). A short tap shakes the hint instead.
+  // The fill is driven from JS, so it also shows when the phone is set to reduce motion (it is feedback, not decoration).
+  // Buttons with data-hold="Hint text" are wired automatically; inside a form, a full hold submits the form.
+  PS.hold = function (btn, fn, hint, ms) {
+    if (!btn || btn._psHold) return;
+    btn._psHold = true;
+    ms = ms || 800;
+    btn.classList.add('hold');
+    const parts = () => {   // PS.busy restores the button's HTML, so the parts are looked up each time
+      if (!btn.querySelector('.hold-fill')) btn.insertAdjacentHTML('afterbegin', '<span class="hold-fill" aria-hidden="true"></span>');
+      if (!btn.querySelector('.hold-hint')) { const h = document.createElement('span'); h.className = 'hold-hint'; h.textContent = hint || PS.t('Hold to confirm'); btn.appendChild(h); }
+      return { fill: btn.querySelector('.hold-fill'), hint: btn.querySelector('.hold-hint') };
+    };
+    parts();
+    let raf = null, t0 = 0, done = false;
+    const setFill = (k) => { const f = btn.querySelector('.hold-fill'); if (f) f.style.transform = 'scaleX(' + k + ')'; };
+    const stop = () => { if (raf) cancelAnimationFrame(raf); raf = null; if (!done) setFill(0); btn.classList.remove('holding'); };
+    const start = () => {
+      if (raf || btn.disabled || btn.classList.contains('busy')) return;
+      parts(); done = false; t0 = performance.now();
+      btn.classList.add('holding'); PS.buzz(15);
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / ms);
+        setFill(k);
+        if (k < 1) { raf = requestAnimationFrame(step); return; }
+        raf = null; done = true; btn.classList.remove('holding'); PS.buzz(50);
+        setFill(0);
+        // done stays set a moment longer, so the click that follows the release is not taken as a short tap
+        Promise.resolve(fn()).finally(() => setTimeout(() => { done = false; parts(); }, 400));
+      };
+      raf = requestAnimationFrame(step);
+    };
+    btn.addEventListener('pointerdown', (e) => { if (e.button === 0) start(); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => btn.addEventListener(ev, stop));
+    btn.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); start(); } });
+    btn.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') stop(); });
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());   // a long press must not open the phone's menu
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();   // never submits or acts on a plain click
+      if (done || btn.classList.contains('busy')) return;
+      const h = parts().hint; PS.bump(h, 'shake'); PS.buzz(20);
+    });
+  };
+
+  // Button to progress: the button itself shows the steps and ends with a tick.
+  //   const p = PS.progress(btn); p.step('Finding...', .35); p.step('Sending...', .75); await p.done('Done', 'ok') or p.fail();
+  PS.progress = function (btn) {
+    const html = btn.innerHTML;
+    btn.classList.add('prog'); btn.setAttribute('aria-busy', 'true');
+    btn.innerHTML = '<span class="prog-fill" aria-hidden="true"></span><span class="prog-label"></span>';
+    const fill = btn.querySelector('.prog-fill'), label = btn.querySelector('.prog-label');
+    const restore = () => { btn.classList.remove('prog', 'prog-ok', 'prog-warn'); btn.removeAttribute('aria-busy'); btn.innerHTML = html; };
+    const setText = (txt) => { if (label.textContent !== txt) { label.textContent = txt; PS.bump(label, 'txt-in'); } };
+    return {
+      step(txt, k) { setText(txt); fill.style.transform = 'scaleX(' + k + ')'; },
+      done(txt, kind) {
+        fill.style.transform = 'scaleX(1)';
+        btn.classList.add(kind === 'warn' ? 'prog-warn' : 'prog-ok');
+        label.innerHTML = (kind === 'warn' ? '' : '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
+        label.appendChild(document.createTextNode(txt));
+        PS.bump(label, 'txt-in');
+        return new Promise((r) => setTimeout(() => { restore(); r(); }, 1300));
+      },
+      fail() { restore(); PS.bump(btn, 'shake'); },
+    };
+  };
+
+  // Sliding pill for .seg switches: one raised chip glides to the chosen option. Safe to call again after the options change.
+  PS.pill = function (seg) {
+    if (!seg) return;
+    let pill = seg.querySelector(':scope > .seg-pill');
+    const first = !pill;
+    if (first) { pill = document.createElement('span'); pill.className = 'seg-pill'; pill.setAttribute('aria-hidden', 'true'); seg.prepend(pill); seg.classList.add('has-pill'); }
+    if (!seg._psRo && window.ResizeObserver) { seg._psRo = new ResizeObserver(() => PS.pill(seg)); seg._psRo.observe(seg); }
+    const on = seg.querySelector(':scope > .on, :scope > label > input:checked + span');
+    if (!on || !seg.offsetWidth) { pill.style.opacity = '0'; return; }
+    const a = seg.getBoundingClientRect(), b = on.getBoundingClientRect();
+    if (first || pill.style.opacity === '0') pill.classList.add('no-anim');
+    pill.style.opacity = '1';
+    pill.style.width = b.width + 'px'; pill.style.height = b.height + 'px';
+    pill.style.transform = 'translate(' + (b.left - a.left - seg.clientLeft) + 'px,' + (b.top - a.top - seg.clientTop) + 'px)';
+    if (pill.classList.contains('no-anim')) { void pill.offsetWidth; requestAnimationFrame(() => pill.classList.remove('no-anim')); }
+  };
+  document.addEventListener('click', (e) => {   // tabs that are links: move the pill at once, the next page loads behind it
+    const a = e.target.closest && e.target.closest('.seg > a');
+    if (!a || a.classList.contains('on')) return;
+    a.parentNode.querySelectorAll(':scope > a').forEach((x) => x.classList.toggle('on', x === a));
+    PS.pill(a.parentNode);
+  });
+  document.addEventListener('change', (e) => { const s = e.target.closest && e.target.closest('.seg'); if (s) PS.pill(s); });
+
+  // Number pop-in: the new value slides in (up when it grows, down when it shrinks).
+  PS.popNum = function (el, text, dir) {
+    if (!el || el.textContent === String(text)) return;
+    el.textContent = text;
+    PS.bump(el, dir < 0 ? 'num-down' : 'num-up');
+  };
+
+  // List reveal: call with the list before filling it; the real rows then fade in where the loading bars were (first fill only).
+  PS.reveal = function (ul) {
+    if (!ul || !ul.querySelector('.skel')) return () => {};
+    return () => PS.bump(ul, 'reveal');
+  };
+
+  // Error shake: fields the server marked wrong, and fields the browser refuses (empty required field), shake once.
+  document.addEventListener('invalid', (e) => { if (e.target && e.target.classList) { e.target.classList.add('is-bad'); PS.bump(e.target, 'shake'); } }, true);
+  document.addEventListener('input', (e) => { if (e.target && e.target.classList && e.target.classList.contains('is-bad') && e.target.checkValidity && e.target.checkValidity()) e.target.classList.remove('is-bad'); });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.seg').forEach(PS.pill);
+    document.querySelectorAll('button[data-hold]').forEach((b) => PS.hold(b, () => { if (b.form) b.form.requestSubmit ? b.form.requestSubmit() : b.form.submit(); }, b.dataset.hold));
+    const bad = document.querySelectorAll('input.is-bad, .errors, .field-err');
+    bad.forEach((el) => PS.bump(el, 'shake'));
+    const firstBad = document.querySelector('input.is-bad');
+    if (firstBad && !document.activeElement.matches('input')) firstBad.focus();
+    // Day / night (redesign 19122026): every screen except admin follows the clock unless this phone chose.
+    const themeBtn = document.getElementById('btn-theme');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', () => { PS.setNight(!document.documentElement.classList.contains('night')); const m = themeBtn.closest('details'); if (m) m.open = false; });
+      setInterval(() => { const c = PS.nightChoice(); PS.applyNight(c === null ? PS.nightAuto() : c); }, 60000);
+    }
+  });
 })();

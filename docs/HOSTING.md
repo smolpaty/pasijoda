@@ -9,3 +9,4 @@ The laptop must stay on and awake during a test. The URL changes if the forward 
 
 ## Before field tests
 Use a host with SSL (any shared or cloud host that offers Let's Encrypt). Steps: upload the project, set .env (DB, APP_URL https), `composer install --no-dev`, `php artisan migrate --force`, `php artisan pickup:split-route`, point the web root to public/, add a cron `* * * * * php artisan schedule:run`. Change all seeded passwords. Patrick decides the host; the AI guides the steps.
+Turn on gzip (or Brotli) compression for .css, .js and .html on the host (most hosts have it on; on Apache it is mod_deflate). Measured Dec 19 2026 on a slow-4G, 4x slower-CPU phone profile: start screen shows in about 1.1 s, commuter map in about 1.6 s; the commuter screen's own files are about 300 KB uncompressed (local server) and about 100 KB compressed, most of it the map library.

@@ -5,8 +5,8 @@
   "start_url": "/passenger",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f4f8f7",
-  "theme_color": "#0b6b63",
+  "background_color": "#f3f5f4",
+  "theme_color": "#007a6d",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }

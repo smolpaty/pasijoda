@@ -76,7 +76,7 @@
     <script>
         (function () {
             var lines = @json(collect($routes)->map(fn ($r) => array_map(fn ($p) => [$p['lat'], $p['lng']], $r->points()))->all());
-            var colors = { 1: '#0b6b63', 2: '#6a4fb3' };
+            var colors = { 1: '#007a6d', 2: '#6a4fb3' };
             var map = L.map('map', { inertia: false, maxBoundsViscosity: 1.0 });
             L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
             var bounds = null;

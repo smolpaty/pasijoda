@@ -1,5 +1,6 @@
 {{-- 12102026 start pat Driver Register --}}
 @extends('layouts.app')
+@section('main_class', 'authpage')
 @section('title', 'Driver registration')
 
 @section('content')

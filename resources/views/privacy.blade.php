@@ -13,7 +13,7 @@
         </ul>
         <p>{{ __('You do not need an account. Your name is not recorded unless you register. The GPS trail of your wait is deleted shortly after you board; the waiting record is deleted after 30 days.') }}</p>
         <p>{{ __('Drivers see only a pin on the map, not who you are. The records are used only to measure how well the system works.') }}</p>
-        <p class="muted">{{ __('You can stop at any time: tap "Cancel waiting" or close the page.') }}</p>
+        <p class="muted">{{ __('You can stop at any time: hold "Cancel waiting" or close the page.') }}</p>
         <a class="btn big" href="{{ route('passenger') }}">{{ __('Back to the map') }}</a>
     </div>
 @endsection

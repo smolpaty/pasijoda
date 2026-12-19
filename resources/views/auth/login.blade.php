@@ -1,12 +1,14 @@
 {{-- Restyled 15122026; was 12102026 pat Unified Auth. Same form fields and route. --}}
 @extends('layouts.app')
+@section('main_class', 'authpage')
 @section('title', 'Log in')
 @section('inline_errors', 'email,password')
 
 @section('content')
     <div class="card narrow">
         @include('auth._tabs')
-        <h2>Log in</h2>
+        <h2 class="mb-xs">Welcome back</h2>
+        <p class="muted mt0">Drivers and admins log in here.</p>
         <form method="POST" action="{{ route('login') }}">
             @csrf
             <label for="email">Email</label>

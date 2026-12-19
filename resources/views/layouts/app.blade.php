@@ -5,16 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="base-url" content="{{ url('/') }}">
-    <meta name="theme-color" content="#0b6b63">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#141d1c" media="(prefers-color-scheme: dark)">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <link rel="icon" href="{{ asset('icons/icon-192.png') }}">
     <title>@yield('title', 'PASIJODA')</title>
     {{-- ?v= is the file's change time, so phones fetch a new file after an update (the service worker keeps old URLs) --}}
+    <link rel="preload" href="{{ asset('fonts/figtree-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
-    {{-- Driver screen night mode: automatic 6 pm - 6 am unless the driver chose in the last 12 hours (same rule as PS.nightChoice). Runs before paint. --}}
-    @if (request()->routeIs('driver'))
+    {{-- Night mode (redesign 19122026: commuter, driver and start screens, not admin): automatic 6 pm - 6 am unless
+         this phone chose in the last 12 hours (same rule as PS.nightChoice). Runs before paint. --}}
+    @unless (request()->routeIs('admin.*'))
         <script>try { var c = JSON.parse(localStorage.getItem('ps_night_choice') || 'null'), h = new Date().getHours(); if ((c && Date.now() - c.t < 432e5) ? c.on : (h >= 18 || h < 6)) document.documentElement.classList.add('night'); } catch (e) {}</script>
-    @endif
+    @endunless
     @stack('head')
 </head>
 <body>
@@ -32,7 +35,7 @@
     @endif
     <a class="brand" href="{{ route('home') }}">@include('partials.icon', ['ic' => 'bus', 'sz' => 30]) PASIJODA</a>
     @guest
-        @unless (request()->routeIs('login', 'register'))
+        @unless (request()->routeIs('login', 'register', 'passenger'))
             <a class="hlink" href="{{ route('login') }}">{{ __('Log in') }}</a>
         @endunless
     @endguest
@@ -45,6 +48,9 @@
                 <a href="{{ route('passenger') }}">{{ __('Map (guest)') }}</a>
             @endauth
             <a href="{{ route('sus') }}">{{ __('Usability survey') }}</a>
+            @unless ($inAdmin)
+                <button id="btn-theme" class="linkbtn" type="button">{{ __('Dark / light screen') }}</button>
+            @endunless
             @if (app()->getLocale() === 'fil')
                 <a href="{{ route('lang', 'en') }}" lang="en">English</a>
             @else
@@ -64,12 +70,17 @@
     <div class="shell">
         <aside class="side">@include('admin._nav')</aside>
         <main class="shellmain">
+            <h1 class="sr">@yield('title', 'PASIJODA') · Admin</h1>
             @include('partials.flash')
             @yield('content')
         </main>
     </div>
 @else
     <main class="container @yield('main_class')">
+        @hasSection('h1')
+        @else
+            <h1 class="sr">@yield('title', 'PASIJODA')</h1>
+        @endif
         @include('partials.flash')
         @yield('content')
     </main>

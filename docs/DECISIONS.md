@@ -89,5 +89,41 @@ See PRIVACY_DATA.md: what is stored per passenger, retention values, and the `pi
 | Commuter screen | "Almost here!" alert at 200 m while waiting (once per approach, reset beyond 300 m, not for full jeepneys); waiting card with timer; Show me button; list split into "coming your way" and a fold for the rest; first-time 3-step guide; a GPS fix from the last 10 s is used when tapping "I am waiting" | Decided |
 | Driver screen | Landscape layout (banner left, counter right) on short landscape screens; "PARA in N m" bar in the STOP banner; night mode automatic 6 pm - 6 am, a tap overrides it for 12 hours; a logged-out driver is sent to login and back | Decided |
 | Admin | Live map on the dashboard (10 s polling, jeepneys drawn above waiting pins); zero demand % charts by run and scenario on Stop logs; SUS score spread with the benchmark line | Decided |
-| Motion | Loosened: page transitions, pulsing live rings and dots, loading shimmer are allowed (DESIGN.md, Motion) | Decided |
+| Motion | Loosened: page transitions, pulsing live rings and dots, loading shimmer are allowed | Decided |
 | ETA | Not added: the paper promises distance with an error bound, not time. Classmates decide | Open |
+
+## Dec 15 2026: design guide removed (Patrick: "The guide conflicts with the UI I want. Lets delete that.")
+| Topic | Decision | Status |
+|---|---|---|
+| docs/DESIGN.md | Deleted. Its "system fonts only, flat, no shadows" rules made the site look plain. The Look and feel row above (Dec 15 revamp) is superseded | Decided |
+| New look | Own font Plus Jakarta Sans (OFL, public/fonts, 27 KB, preloaded, font-display swap), gradient main buttons and hero cards with soft coloured shadows, raised white chips for choices, cards without hard outlines. Brand teal kept; violet for the driver tile and line 2 | Decided |
+| Still kept | Fast on low-end phones: one CSS file, one font file, no CSS/JS frameworks, no images; same colour = same meaning (green ok, amber warning, red danger); every press shows a result; reduced motion turns animation off; Tagalog strings in lang/fil.json; Patrick's `//12102026 pat` blocks are edited only with an ai marker and a DECISIONS row | Decided |
+
+## Dec 19 2026: motion batch from reference lists (Patrick: "build those six")
+| Topic | Decision | Status |
+|---|---|---|
+| Hold to confirm | Cancel waiting (commuter), End stop (driver backup) and End run (admin) act only after a 0.8 s hold; a short tap shakes the "Hold to ..." hint. Fill is drawn by JS so it also shows with reduced motion. Privacy text now says "hold Cancel waiting" | Decided |
+| Button to progress | "I am waiting here" shows Finding your location → Sending → tick + "Drivers can see you" (green) or "Saved on your phone" (amber, offline) inside the button; on error it shakes back | Decided |
+| Sliding pill | Every .seg switch (direction, Log in / Create account, Commuter / Driver) has one white chip that glides to the choice. Without JS the old static chip shows | Decided |
+| Number pop-in | Driver on-board count slides in from below (+) or above (-); the commuter's "Next jeepney" distance pops in when a different jeepney becomes the next one | Decided |
+| List reveal | Loading bars look like rows (two lines); the real rows fade in over them on the first load (commuter jeepney list, driver waiting list) | Decided |
+| Error shake | Fields marked wrong by the server, fields the browser refuses (empty required) and full/0 on the driver counter shake once | Decided |
+| Not taken | Hover effects, 3D/velocity tilt, magnetic button, confetti, gooey/liquid effects, shimmer text, search expand, dropdown morph: no hover on phones, or decoration that costs low-end phones | Decided |
+
+## Dec 19 2026: redesign as a ride app (Patrick: "It does not look like a transpo app." then "Do everything needed.")
+| Topic | Decision | Status |
+|---|---|---|
+| Direction | Familiar ride-app pattern done properly: the map is the screen and one panel answers "how far is my jeepney?". Quality bar Angkas (overall feel), Grab, Google Maps transit, Sakay.ph; PASIJODA keeps its own colour and mark. Chosen after two rounds of other directions (signboard, terminal board, route ruler, line diagram). Must not feel playful/kitsch, corporate, techy or busy. Brief in PRODUCT.md and .impeccable/surfaces | Decided |
+| Look | Supersedes the Dec 15 look: flat surfaces, no gradients, soft shadow only on things floating over the map. One brand teal (#007A6D day, #2BC4B0 night) for actions; green/amber/red only for state. Font Figtree (OFL, 20 KB, public/fonts) replaces Plus Jakarta Sans. app.css rewritten as one token set (old three layers removed) | Decided |
+| Commuter screen | Full-screen map; status chips float on it; bottom panel with line badge, plate, one big distance, "±error · updated N s ago", the next-after jeepney ("Then ..."), direction switch and the main button; jeepney list folded under "Jeepneys on the route"; locate button floats above the panel. All element ids and behaviour unchanged | Decided |
+| Day / night | Commuter, driver, start, login and survey screens follow the clock (dark 6 pm - 6 am) like the driver screen already did; "Dark / light screen" in the menu overrides it for 12 hours. Admin stays light | Decided |
+| Route lines on maps | Line 1 solid, line 2 dashed on top, both with a light outline, so the two directions stay apart where they share a road; colours come from the stylesheet (brighter at night) | Decided |
+| Driver banner | Working rule (display only): a STOP advice for a passenger farther than 150 m shows as "PASSENGER AHEAD · N m. Get ready to stop."; the full STOP look (and its double buzz) appears within 150 m. The recommendation and rec_shown in the study data stay STOP. 150 m to be tuned in the pilot. Classmates confirm | Open |
+| Accessibility | Every page has one main heading (visible on the start screen, hidden elsewhere); login heading no longer repeats "Log in"; reduced motion keeps short fades for state changes instead of removing all feedback; map credit text 11 px | Decided |
+| Commuter first poll | Bug fix: the first data request waits for the first GPS fix (or asks again as soon as it arrives), so the screen no longer says "Allow location" while location is being found | Decided |
+| Old positions | The big distance no longer turns green for a jeepney whose position is old; it shows in grey with an amber "Old position" tag, and with "~" when the error range is larger than the distance. Open: the "Almost here!" alert still fires on an old position; stopping it would change alert behaviour, so classmates decide | Open |
+| Driver screen layout | The three number tiles are gone: free seats sit under the counter, "waiting ahead" and "on the route" in one line; the waiting list moved above the map. Banner strengths: CONTINUE compact and grey, PASSENGER AHEAD white with a teal border, STOP the only filled block | Decided |
+| Desktop and laptop | Start screen: role choice left, live route map right from 1024 px (read-only, the map library loads only on wide screens). Driver: controls in a 440 px left panel, map fills the rest from 1024 px (phone and dashboard layouts unchanged). Admin content capped at 1240 px, number fields 240 px. Login/register centred on tall screens. My account: "My jeepney" and "Change password" side by side from 900 px (wrapper markup only inside Patrick's Account block, marked 19122026 ai). Calibration run selector labelled. "Loading map..." shows until map tiles arrive | Decided |
+| Phone fixes | Commuter: the first-visit guide is a one-line "New here? How it works" tip under the button (the old box pushed the button out of view at 360 px); the direction switch hides while waiting and the waiting card names the direction; the idle helper sentence is gone. Logo link and password Show at 44 px. Admin: Administrators table stacks on phones; dashboard map labels show on tap (plate only) below 600 px; calibration run selector takes a full row on phones | Decided |
+| Tagalog | Optional (Patrick, Dec 19): no more translation work unless asked; new text stays wrapped in __() | Decided |
+| Checks before freeze | Colour contrast: every text and icon pair passes WCAG AA in day and night (lowest 5.24:1, white on teal). Page load on a slow-4G, 4x slower-CPU phone profile: start about 1.1 s, commuter map about 1.6 s (docs/HOSTING.md: turn on compression). Fold-out arrows and info marks are drawn icons now; the night route-line outline is the --casing colour | Decided |

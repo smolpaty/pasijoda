@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', __('Driver'))
-@section('main_class', 'app')
+@section('main_class', 'app driverpage')
 
 @push('head')
     @if ($approved && $vehicle)
@@ -66,29 +66,24 @@
                 <div class="num" id="onboard">{{ $vehicle->on_board }}</div>
                 <button id="btn-plus" class="btn" type="button" aria-label="{{ __('Add one passenger') }}">+</button>
             </div>
-            <p class="muted center mb0">{{ __('Capacity') }} <span id="capacity">{{ $vehicle->capacity }}</span></p>
+            <p class="muted center mb0">{{ __('Capacity') }} <span id="capacity">{{ $vehicle->capacity }}</span> · <span id="stat-free" class="free"><b id="crem">0</b> {{ __('Free seats') }}</span></p>
             <div id="quick" class="quick" aria-label="{{ __('Set passengers on board') }}"></div>
         </div>
-
-        <div class="grid stats three">
-            <div class="card stat"><div class="n" id="n-ahead">0</div><div class="muted">{{ __('Waiting ahead') }}</div></div>
-            <div class="card stat"><div class="n" id="n-route">0</div><div class="muted">{{ __('On the route') }}</div></div>
-            <div class="card stat" id="stat-free"><div class="n" id="crem">0</div><div class="muted">{{ __('Free seats') }}</div></div>
-        </div>
+        <p class="counts"><span><b id="n-ahead">0</b> {{ __('Waiting ahead') }}</span><span><b id="n-route">0</b> {{ __('On the route') }}</span></p>
         </div>{{-- /drv-b --}}
         </div>{{-- /drv --}}
 
         <div id="msg" class="msg" role="status" aria-live="polite"></div>
 
+        <div class="card" id="list-card">
+            <h3 class="mb-xs">{{ __('Waiting passengers ahead (in route order)') }}</h3>
+            <ol id="stop-list" class="list" style="padding-left:22px"><li class="skel" aria-label="{{ __('Loading') }}"><span></span><span></span></li><li class="skel s2"><span></span><span></span></li><li class="skel"><span></span><span></span></li></ol>
+            <div id="list-more" class="muted"></div>
+        </div>
+
         <div id="map" role="application" aria-label="{{ __('Map of the route') }}"></div>
 
         @include('partials.install')
-
-        <div class="card" id="list-card">
-            <h3 class="mb-xs">{{ __('Waiting passengers ahead (in route order)') }}</h3>
-            <ol id="stop-list" class="list" style="padding-left:22px"><li class="skel" aria-label="{{ __('Loading') }}"><span></span></li><li class="skel s2"><span></span></li></ol>
-            <div id="list-more" class="muted"></div>
-        </div>
 
         <div class="card">
             <div id="stop-timer" class="stop-timer" aria-live="off"></div>

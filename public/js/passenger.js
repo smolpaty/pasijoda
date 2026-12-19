@@ -8,6 +8,7 @@
   let map, meMarker, meCircle, waitMarker, vehMarkers = {};
   let waiting = false, lastState = null, lastOk = null, timer = null, ticking = false;
   let fixBuf = [], maxAcc = 40, chosenLine = null, linesBuilt = '';
+  let hadFix = false, againSoon = false;
   let nearestId = null, alertedFor = null, clockOffset = 0, waitSince = null, waitClock = null;
 
   const store = {
@@ -29,7 +30,9 @@
   const queued = () => PS.setNet();
 
   function onPos(p) {
-    $('gps').textContent = 'GPS ±' + Math.round(p.accuracy) + ' m'; PS.gpsHelp($('gps-help'), null);
+    $('gps').textContent = 'GPS ±' + Math.round(p.accuracy) + ' m'; $('gps').className = 'gpsnote'; PS.gpsHelp($('gps-help'), null);
+    // First fix: ask for distances now instead of waiting for the next poll (the first poll had no position)
+    if (!hadFix) { hadFix = true; if (ticking) againSoon = true; else tick(); }
     if (map) {
       const ll = [p.lat, p.lng];
       if (!meMarker) { meMarker = L.marker(ll, { icon: PS.icon('🧍', 'me live') }).addTo(map); meCircle = L.circle(ll, { radius: p.accuracy, weight: 1, opacity: 0.4 }).addTo(map); }
@@ -49,6 +52,7 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
+    PS.pill($('line'));   // the chip glides to the chosen direction
   }
 
   function chooseLine(v) {
@@ -95,18 +99,37 @@
     if (!coming.length) {
       nearestId = null;
       box.hidden = !(ref && ref.s != null && s.vehicles.length);
-      dist._psVal = null; dist.textContent = t('None coming yet');
+      dist._psVal = null; dist.textContent = t('None coming yet'); dist.classList.add('none');
       $('nearest-plate').textContent = '';
-      box.classList.remove('near');
+      $('nearest-meta').textContent = '';
+      $('nearest-then').textContent = '';
+      box.classList.remove('near', 'stale');
       renderNearAlert(null);
       return;
     }
-    const v = coming.reduce((a, b) => (b.distance_m < a.distance_m ? b : a));
+    const byDist = coming.slice().sort((a, b) => a.distance_m - b.distance_m), v = byDist[0], then = byDist[1];
+    // a different jeepney is now the next one: its distance pops in instead of counting from the old one
+    if (v.id !== nearestId) { dist._psVal = null; PS.bump(dist, 'num-up'); }
     nearestId = v.id;
     box.hidden = false;
-    box.classList.toggle('near', v.distance_m <= NEAR_M);
-    PS.roll(dist, v.distance_m, (n) => t('About :dist away', { dist: PS.fmtDist(n) }), 700);
-    $('nearest-plate').textContent = v.plate + (v.full ? ' · ' + t('Full') : '') + (v.stale ? ' · ' + t('Old position') : '');
+    box.classList.toggle('near', v.distance_m <= NEAR_M && !v.stale);
+    box.classList.toggle('stale', !!v.stale);
+    const rough = v.error_bound_m != null && v.error_bound_m > v.distance_m;   // the error is larger than the distance: say "about"
+    dist.classList.remove('none');
+    dist.setAttribute('aria-label', t('About :dist away', { dist: PS.fmtDist(v.distance_m) }));
+    PS.roll(dist, v.distance_m, (n) => (rough ? '~' : '') + PS.fmtDist(n), 700);
+    const lb = $('nearest-line'); lb.textContent = v.line || '·'; lb.classList.toggle('l2', +v.line === 2);
+    $('nearest-plate').textContent = v.plate;
+    // how sure we are: error range, age of the position, full / old position
+    const meta = $('nearest-meta');
+    meta.textContent = [t('±:err', { err: PS.fmtDist(v.error_bound_m) }), t('Position updated :age', { age: PS.fmtAge(v.age_s) })].concat(v.full ? [t('Full')] : []).join(' · ');
+    if (v.stale) meta.insertAdjacentHTML('beforeend', ' <span class="badge warn">' + t('Old position') + '</span>');
+    const th = $('nearest-then'); th.innerHTML = '';
+    if (then) {
+      const a = document.createElement('span'); a.append(t('Then') + ' '); const b1 = document.createElement('b'); b1.textContent = then.plate; a.appendChild(b1);
+      const b2 = document.createElement('b'); b2.textContent = PS.fmtDist(then.distance_m);
+      th.append(a, b2);
+    }
     renderNearAlert(v);
   }
 
@@ -144,7 +167,7 @@
   // ---- jeepney list: the ones coming your way first; "other direction" and "passed" under a fold ----
   function vehicleItem(v, ref) {
     let main;
-    if (!ref || ref.s == null) main = t(ref && ref.source === 'off_route' ? 'You are not on the route' : 'Allow location to see the distance');
+    if (!ref || ref.s == null) main = t(ref && ref.source === 'off_route' ? 'You are not on the route' : (PS.pos || $('gps-help').hidden === false ? 'Allow location to see the distance' : 'Finding your location...'));
     else if (!v.direction_known) main = t('Its direction is not known yet');
     else if (!v.same_direction) main = t('Going the other way');
     else if (v.passed) main = t('Already passed your location');
@@ -165,7 +188,7 @@
     const sorted = s.vehicles.slice().sort((a, b) => (a.distance_m ?? Infinity) - (b.distance_m ?? Infinity));
     const main = known ? sorted.filter(isComing) : sorted;
     const rest = known ? sorted.filter((v) => !isComing(v)) : [];
-    const ul = $('vehicles'); ul.innerHTML = '';
+    const ul = $('vehicles'), reveal = PS.reveal(ul); ul.innerHTML = '';
     if (!s.vehicles.length) ul.innerHTML = '<li class="muted">' + t('No jeepney is reporting its position right now.') + '</li>';
     else if (!main.length) ul.innerHTML = '<li class="muted">' + t('No jeepney is coming your way right now.') + '</li>';
     main.forEach((v) => ul.appendChild(vehicleItem(v, ref)));
@@ -173,6 +196,7 @@
     rest.forEach((v) => other.appendChild(vehicleItem(v, ref)));
     $('others').hidden = !rest.length;
     $('others-sum').textContent = t('Other jeepneys (:n): other direction or already passed', { n: rest.length });
+    reveal();
   }
 
   function renderMap(s) {
@@ -202,14 +226,18 @@
     buildLines(s);
     waiting = !!s.waiting || PS.hasQueued('waiting-start');
     if (waiting) PS.keepAwake(); else PS.releaseAwake();   // the screen may sleep again once waiting is over
-    $('btn-wait').hidden = waiting;
-    $('btn-cancel').hidden = !waiting;
+    $('btn-wait').hidden = waiting && !$('btn-wait').classList.contains('prog');   // let the tick finish first
+    $('btn-cancel').hidden = !waiting || $('btn-wait').classList.contains('prog');
     $('btn-pickedup').hidden = !s.waiting;
     if (waiting) $('consent').hidden = true;
     $('line').querySelectorAll('.opt').forEach((b) => { b.disabled = !!s.waiting; });
+    // while waiting the direction cannot change, so the switch gives its row back to the map; the waiting card names it
+    $('line').hidden = waiting || $('line').querySelectorAll('.opt').length < 2;
+    const wl = s.waiting && s.waiting.line && s.lines ? s.lines[s.waiting.line] : null;
+    $('wait-dir').textContent = wl ? ' · ' + t('To :place', { place: wl.replace(/^Toward /, '') }) : '';
     $('wait-info').textContent = waiting
       ? (s.waiting ? t('The jeepney driver can see you. Keep this page open.') : t('Your waiting status is saved on your phone and will be sent when you are online.'))
-      : t('Tap the button when you are waiting for a PASIJODA jeepney.');
+      : '';   // idle: the button says it already
     renderWaitCard(s);
 
     $('board-ask').hidden = !s.ask_board;
@@ -261,15 +289,22 @@
       queued();
     } finally { ticking = false; }
     if (document.visibilityState === 'hidden' && !waiting) return;
-    timer = setTimeout(tick, sync * 1000);
+    timer = setTimeout(tick, againSoon ? 0 : sync * 1000);
+    againSoon = false;
   }
 
-  async function startWaiting(confirmMove) {
-    setMsg(t('Getting your position...'));
+  // "I am waiting here" shows its own progress: finding your location, sending, then a tick.
+  async function startWaiting(confirmMove, pg) {
+    const btn = $('btn-wait');
+    if (!pg) { if (btn.classList.contains('prog')) return; pg = PS.progress(btn); }
+    PS.buzz(20);
+    setMsg('');
+    pg.step(t('Finding your location...'), 0.35);
     try {
       // a good fix from the last 10 s is used at once; otherwise ask the phone for a new one
       const recent = PS.pos && Date.now() - PS.pos.ts < 10000 && PS.pos.accuracy != null && PS.pos.accuracy <= maxAcc;
       const p = recent ? PS.pos : await PS.getFreshPosition();
+      pg.step(t('Sending...'), 0.75);
       const body = { lat: p.lat, lng: p.lng, accuracy: p.accuracy, client_time: new Date().toISOString() };
       if (chosenLine) body.line = chosenLine;
       if (confirmMove) body.confirm_move = true;
@@ -280,15 +315,19 @@
       PS.keepAwake();
       setMsg(r.sent ? t('You are marked as waiting.') : t('No connection. Your waiting status will be sent when you are online.'), r.sent ? 'ok' : 'warn', r.sent);
       PS.buzz(60);
+      await pg.done(r.sent ? t('Drivers can see you') : t('Saved on your phone'), r.sent ? 'ok' : 'warn');
       $('btn-wait').hidden = true; $('btn-cancel').hidden = false;
+      PS.bump($('btn-cancel'), 'rise-in');
       tick();
     } catch (e) {
       const code = e.data && e.data.code;
       if (code === 'confirm_move') {
-        if (window.confirm(e.message)) return startWaiting(true);
+        if (window.confirm(e.message)) return startWaiting(true, pg);
+        pg.fail();
         setMsg(t('Your waiting pin stays where it was.'), '');
         return;
       }
+      pg.fail();   // the button shakes back to "I am waiting here"; the message below says why
       if (code === 'off_route') setMsg(t('You are not on the established route, so you cannot be marked as waiting here.'), 'warn');
       else setMsg(e.message, 'warn');
     }
@@ -296,7 +335,7 @@
 
   // The first "I am waiting" on this phone shows the short privacy notice first.
   function onWaitTap() {
-    if (store.get('ps_consent') === '1') return PS.busy($('btn-wait'), () => startWaiting(false), t('Sending...'));
+    if (store.get('ps_consent') === '1') return startWaiting(false);
     $('consent').hidden = false;
     PS.bump($('consent'), 'rise-in');
     $('btn-consent-ok').focus();
@@ -339,19 +378,25 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     const route = await PS.loadRoute();
-    map = PS.makeMap('map', route);
-    PS.startGps(onPos, (e) => { $('gps').textContent = t('No GPS'); PS.gpsHelp($('gps-help'), e || {}); });
+    map = PS.makeMap('map', route, { zoomControl: false });   // pinch to zoom; the buttons covered the status chip
+    PS.startGps(onPos, (e) => { $('gps').textContent = t('No GPS'); $('gps').className = 'gpsnote warn'; PS.gpsHelp($('gps-help'), e || {}); });
     if (store.get('ps_guide') !== '1') $('guide').hidden = false;
     $('btn-guide-ok').addEventListener('click', () => { store.set('ps_guide', '1'); $('guide').hidden = true; });
     $('btn-wait').addEventListener('click', onWaitTap);
     $('btn-consent-ok').addEventListener('click', () => {
       store.set('ps_consent', '1');
       $('consent').hidden = true;
-      PS.busy($('btn-wait'), () => startWaiting(false), t('Sending...'));
+      startWaiting(false);
     });
     $('btn-consent-no').addEventListener('click', () => { $('consent').hidden = true; });
     $('btn-showme').addEventListener('click', showMe);
-    $('btn-cancel').addEventListener('click', () => PS.busy($('btn-cancel'), cancelWaiting, t('Cancelling...')));
+    const sheet = $('sheet');
+    if (sheet && window.ResizeObserver) new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--sheet-h', sheet.offsetHeight + 'px');
+      map.invalidateSize();
+    }).observe(sheet);
+    // Hold to cancel: a quick wrong tap cannot throw away the wait
+    PS.hold($('btn-cancel'), () => PS.busy($('btn-cancel'), cancelWaiting, t('Cancelling...')), t('Hold to cancel'));
     $('btn-pickedup').addEventListener('click', () => PS.busy($('btn-pickedup'), pickedUp, t('Sending...')));
     $('btn-board-yes').addEventListener('click', () => PS.busy($('btn-board-yes'), pickedUp));
     $('btn-board-no').addEventListener('click', () => PS.busy($('btn-board-no'), stillWaiting));

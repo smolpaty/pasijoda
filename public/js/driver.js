@@ -8,7 +8,10 @@
   let map, jeepMarker, waitLayer, targetMarker, lastOk = null, timer = null;
   let lastState = null, gpsOff = false, onBoard = 0, capacity = 0, quickFor = null;
   let stopTimer = null, clockOffset = 0, busy = false, detector = null, detectorKey = '';
-  let fixBuf = [], shownAction = 'CONTINUE', adviceVisible = true, undoDismissed = null, stopFrom = null;
+  let fixBuf = [], shownAction = 'CONTINUE', adviceVisible = true, undoDismissed = null, stopFrom = null, stopClose = false;
+  // Display only (DECISIONS 19 Dec 2026): a STOP advice for a passenger farther than this shows as "Passenger ahead";
+  // the full STOP look appears within this distance. The advice itself, and rec_shown in the study data, stay STOP.
+  const STOP_LOOK_M = 150;
 
   const REASONS = {
     full: t('The jeepney is full. No further stop is recommended.'),
@@ -18,7 +21,8 @@
   };
 
   const setNet = (ok) => PS.setNet(ok);
-  const showOnBoard = () => { const el = $('onboard'); if (el.textContent !== String(onBoard)) { el.textContent = onBoard; PS.bump(el); } };
+  // on-board count: the new number slides in from below (+) or from above (-)
+  const showOnBoard = () => { const el = $('onboard'); PS.popNum(el, onBoard, onBoard - (parseInt(el.textContent, 10) || 0)); };
   const buzz = () => PS.buzz(25);
   const clock = (sec) => String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
   const say = (text, kind) => { const m = $('msg'); m.textContent = text || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); };
@@ -93,7 +97,7 @@
   }
 
   function renderList(s) {
-    const ul = $('stop-list');
+    const ul = $('stop-list'), reveal = PS.reveal(ul);
     ul.innerHTML = '';
     if (!adviceVisible) { $('list-card').hidden = true; return; }
     $('list-card').hidden = false;
@@ -104,6 +108,7 @@
       ul.appendChild(li);
     });
     $('list-more').textContent = s.list_more ? t('+ :n more further ahead', { n: s.list_more }) : '';
+    reveal();
   }
 
   function render(s) {
@@ -123,12 +128,17 @@
     else if (r.reason === 'no_position') { setBanner('warn', 'WAITING FOR GPS', REASONS.no_position); shownAction = 'NO_GPS'; }
     else if (r.reason === 'direction_unknown') { setBanner('warn', 'DIRECTION?', t('Your direction of travel is not known yet. Keep driving along the route.')); shownAction = 'NO_DIRECTION'; }
     else {
-      const becameStop = r.action === 'STOP' && shownAction !== 'STOP';
-      if (becameStop) PS.buzz([60, 40, 60]);   // short double buzz when STOP appears (extra, never the only signal)
+      const isStop = r.action === 'STOP';
+      const becameStop = isStop && shownAction !== 'STOP';
+      const close = isStop && (r.distance_m == null || r.distance_m <= STOP_LOOK_M);
+      const becameClose = close && !stopClose;
+      stopClose = close;
+      if (becameClose) PS.buzz([60, 40, 60]);   // short double buzz when the full STOP appears (extra, never the only signal)
       shownAction = r.action;
-      setBanner(r.action === 'STOP' ? 'stop' : 'go', r.action,
-        r.action === 'STOP' && r.distance_m != null ? t('Nearest waiting passenger is :dist ahead.', { dist: PS.fmtDist(r.distance_m) }) : (REASONS[r.reason] || ''));
-      if (becameStop) PS.bump($('banner'), 'pulse');   // one pulse, no loop
+      if (isStop && !close) setBanner('ahead', 'PASSENGER AHEAD', t(':dist ahead. Get ready to stop.', { dist: PS.fmtDist(r.distance_m) }));
+      else setBanner(isStop ? 'stop' : 'go', r.action,
+        isStop && r.distance_m != null ? t('Nearest waiting passenger is :dist ahead.', { dist: PS.fmtDist(r.distance_m) }) : (REASONS[r.reason] || ''));
+      if (becameClose) PS.bump($('banner'), 'pulse');   // one pulse, no loop
       // "PARA in 120 m": the bar fills from the distance where STOP appeared down to the passenger
       if (r.action === 'STOP' && r.distance_m != null) {
         if (becameStop || stopFrom == null || r.distance_m > stopFrom) stopFrom = Math.max(r.distance_m, 1);
@@ -137,6 +147,7 @@
         $('banner-bar').setAttribute('aria-label', t('PARA in :dist', { dist: PS.fmtDist(r.distance_m) }));
       } else { stopFrom = null; }
     }
+    if (shownAction !== 'STOP') stopClose = false;
 
     const age = s.vehicle.age_s;
     const stale = age != null && age > STALE_S;
@@ -268,12 +279,12 @@
 
     $('btn-plus').addEventListener('click', async () => {
       buzz();
-      if (capacity && onBoard >= capacity) { say(t('The jeepney is full (capacity :n).', { n: capacity }), 'warn'); return; }
+      if (capacity && onBoard >= capacity) { say(t('The jeepney is full (capacity :n).', { n: capacity }), 'warn'); PS.bump($('onboard'), 'shake'); return; }
       await changeOnBoard({ delta: 1 });
     });
     $('btn-minus').addEventListener('click', async () => {
       buzz();
-      if (onBoard <= 0) { say(t('There are already 0 passengers on board.'), 'warn'); return; }
+      if (onBoard <= 0) { say(t('There are already 0 passengers on board.'), 'warn'); PS.bump($('onboard'), 'shake'); return; }
       await changeOnBoard({ delta: -1 });
     });
     $('btn-undo').addEventListener('click', async () => {
@@ -299,17 +310,17 @@
       }, t('Stop started.'));
       if (r) refresh();
     }));
-    $('btn-stop-end').addEventListener('click', () => PS.busy($('btn-stop-end'), async () => {
+    // Hold to end: a bump in the road cannot end the stop by accident
+    PS.hold($('btn-stop-end'), () => PS.busy($('btn-stop-end'), async () => {
       const r = await post('/api/driver/stop/end', { ended_at: new Date().toISOString() });
       if (r) {
         say(t('Stop ended after :time.', { time: clock(r.duration_s || 0) }) + (r.picked_up ? ' ' + t('Picked up: :n waiting passenger(s).', { n: r.picked_up }) : ''), 'ok');
         refresh();
       }
-    }));
+    }), t('Hold to end the stop'));
     // Night mode (driver screen only): dark colours for night driving. Remembered on this phone.
     // Automatic from 6 pm to 6 am; a tap overrides it for 12 hours. Re-checked every minute (dusk arrives mid-shift).
     $('btn-night').addEventListener('click', () => PS.setNight(!document.documentElement.classList.contains('night')));
-    setInterval(() => { const c = PS.nightChoice(); document.documentElement.classList.toggle('night', c === null ? PS.nightAuto() : c); }, 60000);
 
     tick();
   });
