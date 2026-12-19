@@ -24,7 +24,7 @@
             @include('partials.error', ['name' => 'email'])
             <div id="plate-box" @if ($sel !== 'driver') hidden @endif>
                 <label for="plate">Jeepney plate number</label>
-                <input id="plate" type="text" name="plate" value="{{ old('plate') }}" maxlength="20" placeholder="e.g. ABC 1234" autocapitalize="characters" class="plate @error('plate') is-bad @enderror">
+                <input id="plate" type="text" name="plate" value="{{ old('plate') }}" maxlength="20" placeholder="e.g. ABC 1234" autocapitalize="characters" autocorrect="off" spellcheck="false" class="plate @error('plate') is-bad @enderror">
                 @include('partials.error', ['name' => 'plate'])
                 <p class="muted mt0">The admin checks your plate number before you can drive.</p>
             </div>

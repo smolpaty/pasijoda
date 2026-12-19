@@ -137,7 +137,8 @@
   function renderNearAlert(v) {
     const box = $('near-alert');
     if (v && alertedFor === v.id && v.distance_m > NEAR_RESET_M) alertedFor = null;
-    const show = waiting && v && v.distance_m <= NEAR_M && !v.full;
+    // an old position cannot promise the jeepney is close (Dec 19 decision): no alert until it reports again
+    const show = waiting && v && !v.stale && v.distance_m <= NEAR_M && !v.full;
     if (show) {
       $('near-text').textContent = t(':plate is about :dist away. Get ready.', { plate: v.plate, dist: PS.fmtDist(v.distance_m) });
       if (alertedFor !== v.id) {
@@ -269,7 +270,8 @@
   // Bottom panel fold (phones): drag the handle down, or tap it, to show more map. Folded, the panel still shows
   // the next jeepney and the main button. The panel follows the finger; release snaps by position or flick speed.
   function sheetFold(sheet, grab) {
-    let want = false, off = 0, max = 0, y0 = 0, o0 = 0, ly = 0, lt = 0, v = 0, drag = false, moved = false;
+    let want = false, off = 0, max = 0, y0 = 0, o0 = 0, from = 0, ly = 0, lt = 0, v = 0, drag = false, moved = false;
+    const fab = $('btn-showme');   // the "show me" button rides on the panel: same offset, same timing
     const none = { off: () => 0, refit() {} };
     if (!sheet || !grab) return none;
     const wide = window.matchMedia('(min-width: 720px)');
@@ -280,19 +282,23 @@
       const m = Math.round(sheet.offsetHeight - keep);
       return m > 48 ? m : 0;   // not worth folding for a few pixels
     };
-    const show = (o) => { sheet.style.transform = o ? 'translateY(' + o + 'px)' : ''; };
+    const show = (o) => { sheet.style.transform = o ? 'translateY(' + o + 'px)' : ''; if (fab) fab.style.translate = o ? '0 ' + o + 'px' : ''; };
+    const cls = (c, on) => { sheet.classList.toggle(c, on); if (fab) fab.classList.toggle(c, on); };
     const mark = (o) => { grab.setAttribute('aria-expanded', o ? 'false' : 'true'); grab.setAttribute('aria-label', t(o ? 'Show details' : 'Show more of the map')); };
     const set = (o) => {
       off = o; show(o); mark(o);
       document.documentElement.style.setProperty('--sheet-h', (sheet.offsetHeight - o) + 'px');
-      setTimeout(() => { if (map) map.invalidateSize({ pan: false }); }, 360);
+      setTimeout(() => { if (map) map.invalidateSize({ pan: false }); }, 520);
     };
-    const snap = (folded) => { want = folded; if (folded) { sheet.scrollTop = 0; max = calcMax(); } set(folded && max ? max : 0); };
+    // quick: the drag did not change the state, so it springs back fast instead of taking the full 500 ms
+    const snap = (folded, quick) => { want = folded; if (folded) { sheet.scrollTop = 0; max = calcMax(); } cls('snapback', !!quick); set(folded && max ? max : 0); };
     grab.addEventListener('pointerdown', (e) => {
       if (wide.matches) return;
-      drag = true; moved = false; y0 = ly = e.clientY; lt = e.timeStamp; v = 0; o0 = off;
+      let cur = off;
+      try { cur = new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42; } catch (err) { /* keep the target */ }
+      drag = true; moved = false; y0 = ly = e.clientY; lt = e.timeStamp; v = 0; o0 = cur; from = off;
       sheet.scrollTop = 0; max = calcMax();
-      sheet.classList.add('dragging');
+      cls('dragging', true); show(cur);
       try { grab.setPointerCapture(e.pointerId); } catch (err) { /* not supported */ }
     });
     grab.addEventListener('pointermove', (e) => {
@@ -305,10 +311,11 @@
       show(o);
     });
     const end = () => {
-      if (!drag) return; drag = false; sheet.classList.remove('dragging');
+      if (!drag) return; drag = false; cls('dragging', false);
       if (!moved) { snap(!off); return; }   // a tap toggles
       const o = o0 + (ly - y0);
-      snap(v > 0.35 ? true : v < -0.35 ? false : o > max / 2);   // a flick wins over the position
+      const folded = v > 0.11 ? true : v < -0.11 ? false : o > max / 2;   // a flick (over 0.11 px/ms) wins over the position
+      snap(folded, (folded && max ? max : 0) === from);
     };
     grab.addEventListener('pointerup', end);
     grab.addEventListener('pointercancel', end);
@@ -454,6 +461,7 @@
     const fold = sheetFold(sheet, $('grab'));
     if (sheet && window.ResizeObserver) new ResizeObserver(() => {
       fold.refit();   // content changed while folded: keep the main button as the bottom edge
+      document.documentElement.style.setProperty('--sheet-full', sheet.offsetHeight + 'px');   // the map button sits on the open panel and rides its offset
       document.documentElement.style.setProperty('--sheet-h', (sheet.offsetHeight - fold.off()) + 'px');
       map.invalidateSize();
     }).observe(sheet);

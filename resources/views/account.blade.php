@@ -16,7 +16,8 @@
             <form method="POST" action="{{ route('account.vehicle') }}">
                 @csrf
                 <label for="plate">Plate number</label>
-                <input id="plate" type="text" name="plate" value="{{ old('plate', auth()->user()->vehicle?->plate) }}" required maxlength="20" autocapitalize="characters" class="plate @error('plate') is-bad @enderror">
+                {{-- 19122026 ai: no autocorrect or spellcheck on the plate (DECISIONS Dec 19 phone fixes) --}}
+                <input id="plate" type="text" name="plate" value="{{ old('plate', auth()->user()->vehicle?->plate) }}" required maxlength="20" autocapitalize="characters" autocorrect="off" spellcheck="false" class="plate @error('plate') is-bad @enderror">
                 @include('partials.error', ['name' => 'plate'])
                 <p class="muted">{{-- 15122026 ai --}}If you change your jeepney, the admin must approve it again before you can drive.
                     Status: <span class="badge {{ auth()->user()->approved ? 'ok' : 'warn' }}">{{ auth()->user()->approved ? 'Approved' : 'Waiting for approval' }}</span></p>

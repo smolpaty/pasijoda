@@ -375,7 +375,11 @@ PS.makeMap = function (elId, route, opts) {
     const stop = () => { if (raf) cancelAnimationFrame(raf); raf = null; if (!done) setFill(0); btn.classList.remove('holding'); };
     const start = () => {
       if (raf || btn.disabled || btn.classList.contains('busy')) return;
-      parts(); done = false; t0 = performance.now();
+      parts(); done = false;
+      const f = btn.querySelector('.hold-fill');
+      let k0 = 0;
+      try { const m = new DOMMatrixReadOnly(getComputedStyle(f).transform); k0 = Math.max(0, Math.min(1, m.a)); } catch (err) { /* no DOMMatrix: start empty */ }
+      t0 = performance.now() - k0 * ms;
       btn.classList.add('holding'); PS.buzz(15);
       const step = (now) => {
         const k = Math.min(1, (now - t0) / ms);
@@ -447,10 +451,27 @@ PS.makeMap = function (elId, route, opts) {
   });
   document.addEventListener('change', (e) => { const s = e.target.closest && e.target.closest('.seg'); if (s) PS.pill(s); });
 
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const m = document.querySelector('details.menu[open]');
+    if (m) { m.open = false; m.querySelector('summary').focus(); }
+    const n = document.getElementById('navtoggle');
+    if (n && n.checked) n.checked = false;
+  });
+  document.addEventListener('pointerdown', (e) => {
+    const m = document.querySelector('details.menu[open]');
+    if (m && !m.contains(e.target)) m.open = false;
+    const n = document.getElementById('navtoggle');
+    if (n && n.checked && !(e.target.closest && e.target.closest('.side, .navbtn'))) n.checked = false;
+  });
+
   // Number pop-in: the new value slides in (up when it grows, down when it shrinks).
   PS.popNum = function (el, text, dir) {
     if (!el || el.textContent === String(text)) return;
     el.textContent = text;
+    const now = performance.now(), prev = el._popT;
+    el._popT = now;
+    if (prev && now - prev < 220) return;   // changes in quick succession (tapping + fast): update in place, slide only after a pause
     PS.bump(el, dir < 0 ? 'num-down' : 'num-up');
   };
 

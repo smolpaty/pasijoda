@@ -267,6 +267,9 @@ Sunken 4px track, 14px corners; options 46px tall, muted bold text. The selected
 ### Cards and tiles
 White, 20px corners, 16px padding, faint edge, no shadow. Inside the commuter panel, cards switch to Sunken fill with no edge and 14px corners. Start-screen tiles: 56px icon square, name, one-line description, chevron.
 
+### Start screen
+Phones: title and tagline, then a fixed mini map (real streets, both route lines, live jeepney pins; no dragging or zooming, so a swipe scrolls the page) in a card that takes the spare height, with "N jeepneys on the route now" under it; Commuter and Driver sit at the bottom in thumb reach. Gaps are 16px (12px on short phones). 1024px and wider: choices on the left, a large live map on the right.
+
 ### Commuter panel (signature)
 Grab handle, then the next-jeepney row: round line badge (40px), plate, the big distance right-aligned; under it the error range and age in small muted text; then "Then [plate] [distance]" above a divider. Below: direction switch, the full-width primary button, and "Jeepneys on the route" folded.
 
@@ -279,7 +282,9 @@ OpenStreetMap tiles desaturated (55% saturation) by day and inverted to dark at 
 ### Motion
 Short, ease-out (`cubic-bezier(.16,1,.3,1)`), state changes only: 140ms for hovers and presses, 220-320ms for things appearing, 500-600ms for bars filling. Numbers slide in from below when they go up and from above when they go down. Live dots pulse slowly. With reduced motion nothing moves: state changes become short fades and the hold fill still shows.
 
-Every tappable control answers a press: buttons and round or small controls scale down slightly (.92 for round icon buttons, .96-.98 for the rest); full-width rows (menu items, side links) tint instead; fold-out headings dim. Anything that opens moves from where it came from: the account menu grows from its button (160ms), fold-out content eases down 6px (220ms), the admin phone menu slides in from the left (240ms). The commuter panel follows the finger when its handle is dragged and snaps folded or open (340ms); folded, it ends just under the main button.
+Every tappable control answers a press: buttons and round or small controls scale down slightly (.92 for round icon buttons, .96-.98 for the rest); full-width rows (menu items, side links) tint instead; fold-out headings dim. Anything that opens moves from where it came from: the account menu grows from its button (160ms), fold-out content eases down 6px (220ms), the admin phone menu slides in from the left (240ms). The commuter panel follows the finger when its handle (44px tall touch area) is dragged and settles folded or open on the iOS sheet curve (`cubic-bezier(.32,.72,0,1)`, 500ms), or springs back in 220ms when the drag did not change its state; a flick over 0.11 px/ms decides the direction. It can be grabbed mid-movement and turns around from where it is; the locate button rides on it. Folded, it ends just under the main button.
+
+Interruptions: the hold fill eases back when released early and a new press continues from where it is; numbers that change several times quickly update in place and slide only after a pause; menus close on Escape (focus back to the button) and on a tap elsewhere, which still goes through. Cards that appear in the panel fade up 8px (220ms); survey statements slide in from the side they come from (200ms); "I was picked up" shows the same Sending... and tick as the waiting button.
 
 ## Do's and Don'ts
 
@@ -298,6 +303,6 @@ Every tappable control answers a press: buttons and round or small controls scal
 - **Don't** use violet for anything except route line 2.
 - **Don't** stack the commuter screen into cards; the map is the screen and the panel is the only layer on it.
 - **Don't** add a second font, images, or CSS/JS frameworks; the app must stay fast on low-end phones.
-- **Don't** add hover-only effects, tilt, confetti or other decorative motion.
+- **Don't** add hover-only effects, tilt, confetti or other decorative motion. Hover styles apply only to a mouse (`(hover:hover) and (pointer:fine)`); touch gets press feedback instead.
 - **Don't** put Angkas or Grab branding, colours or marks anywhere.
 - **Don't** make admin dark; night mode is for the street screens only.
