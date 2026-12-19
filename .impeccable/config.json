@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "consolas",
+        "createdAt": "2026-12-19T02:38:43.215Z",
+        "reason": "Monospace fallback for admin textareas (route data paste); not a brand font"
+      }
+    ]
+  }
+}

@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T12:00:00Z",
+  "title": "Design System: PASIJODA",
+  "extensions": {
+    "colorMeta": {
+      "brand-teal": { "role": "primary", "displayName": "Brand Teal", "canonical": "#007a6d", "night": "#2bc4b0", "cssVar": "--brand", "tonalRamp": ["#00302b", "#004a42", "#005c52", "#007a6d", "#2a978a", "#5bb5aa", "#a6d8d1", "#e2f2ef"] },
+      "brand-teal-deep": { "role": "primary", "displayName": "Brand Teal Deep", "canonical": "#005c52", "night": "#5bd9c8", "cssVar": "--brand-ink" },
+      "brand-tint": { "role": "primary", "displayName": "Brand Tint", "canonical": "#e2f2ef", "night": "#10302c", "cssVar": "--brand-tint" },
+      "on-brand": { "role": "primary", "displayName": "On Brand", "canonical": "#ffffff", "night": "#04201c", "cssVar": "--on-brand" },
+      "page": { "role": "neutral", "displayName": "Page", "canonical": "#f3f5f4", "night": "#0b1211", "cssVar": "--bg" },
+      "surface": { "role": "neutral", "displayName": "Surface", "canonical": "#ffffff", "night": "#141d1c", "cssVar": "--surface" },
+      "sunken": { "role": "neutral", "displayName": "Sunken", "canonical": "#eef2f1", "night": "#1c2726", "cssVar": "--sunken" },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#101a19", "night": "#e8f1ef", "cssVar": "--ink", "tonalRamp": ["#101a19", "#26312f", "#3a4644", "#4b5a58", "#748381", "#a3b5b2", "#dde3e1", "#f3f5f4"] },
+      "muted": { "role": "neutral", "displayName": "Muted", "canonical": "#4b5a58", "night": "#a3b5b2", "cssVar": "--muted" },
+      "line": { "role": "neutral", "displayName": "Line", "canonical": "#dde3e1", "night": "#2a3836", "cssVar": "--line" },
+      "ok": { "role": "state", "displayName": "Ok Green", "canonical": "#1b7a3a", "night": "#4ade80", "cssVar": "--ok", "tonalRamp": ["#0b3519", "#13602c", "#1b7a3a", "#2e9a52", "#4ade80", "#86efac", "#c3ecd0", "#e2f3e7"] },
+      "ok-bg": { "role": "state", "displayName": "Ok Background", "canonical": "#e2f3e7", "night": "#10301d", "cssVar": "--ok-bg" },
+      "ok-fg": { "role": "state", "displayName": "Ok Text", "canonical": "#13602c", "night": "#86efac", "cssVar": "--ok-fg" },
+      "warn": { "role": "state", "displayName": "Warning Amber", "canonical": "#9a5b00", "night": "#fbbf24", "cssVar": "--warn", "tonalRamp": ["#3d2400", "#6b3e00", "#9a5b00", "#c27a0a", "#fbbf24", "#fcd34d", "#ffe3a3", "#fff1d6"] },
+      "warn-bg": { "role": "state", "displayName": "Warning Background", "canonical": "#fff1d6", "night": "#33260a", "cssVar": "--warn-bg" },
+      "warn-fg": { "role": "state", "displayName": "Warning Text", "canonical": "#6b3e00", "night": "#fcd34d", "cssVar": "--warn-fg" },
+      "bad": { "role": "state", "displayName": "Danger Red", "canonical": "#b3261e", "night": "#ff8a80", "cssVar": "--bad", "tonalRamp": ["#4a0f0b", "#8c1d18", "#b3261e", "#d6453b", "#ff8a80", "#ffb4ab", "#f8cfca", "#fde8e6"] },
+      "bad-bg": { "role": "state", "displayName": "Danger Background", "canonical": "#fde8e6", "night": "#3a1512", "cssVar": "--bad-bg" },
+      "bad-fg": { "role": "state", "displayName": "Danger Text", "canonical": "#8c1d18", "night": "#ffb4ab", "cssVar": "--bad-fg" },
+      "route-line-1": { "role": "secondary", "displayName": "Route Line 1", "canonical": "#007a6d", "night": "#2bc4b0", "cssVar": "--line1" },
+      "route-line-2-violet": { "role": "secondary", "displayName": "Route Line 2 Violet", "canonical": "#6a4fb3", "night": "#a78bfa", "cssVar": "--line2", "tonalRamp": ["#22183d", "#3a2a6b", "#52398f", "#6a4fb3", "#8a72c9", "#a78bfa", "#d2c6f2", "#efeafb"] },
+      "you-are-here-blue": { "role": "secondary", "displayName": "You-Are-Here Blue", "canonical": "#1a73e8", "purpose": "Commuter's own position dot only (hard-coded in .pin.me)." },
+      "night-page": { "role": "neutral", "displayName": "Night Page", "canonical": "#0b1211", "cssVar": "--bg (html.night)" },
+      "night-surface": { "role": "neutral", "displayName": "Night Surface", "canonical": "#141d1c", "cssVar": "--surface (html.night)" },
+      "night-sunken": { "role": "neutral", "displayName": "Night Sunken", "canonical": "#1c2726", "cssVar": "--sunken (html.night)" },
+      "night-ink": { "role": "neutral", "displayName": "Night Ink", "canonical": "#e8f1ef", "cssVar": "--ink (html.night)" },
+      "night-muted": { "role": "neutral", "displayName": "Night Muted", "canonical": "#a3b5b2", "cssVar": "--muted (html.night)" },
+      "night-line": { "role": "neutral", "displayName": "Night Line", "canonical": "#2a3836", "cssVar": "--line (html.night)" },
+      "night-brand-teal": { "role": "primary", "displayName": "Night Brand Teal", "canonical": "#2bc4b0", "cssVar": "--brand (html.night)" },
+      "night-brand-teal-light": { "role": "primary", "displayName": "Night Brand Teal Light", "canonical": "#5bd9c8", "cssVar": "--brand-ink (html.night)" },
+      "night-on-brand": { "role": "primary", "displayName": "Night On Brand", "canonical": "#04201c", "cssVar": "--on-brand (html.night)" },
+      "night-ok": { "role": "state", "displayName": "Night Ok", "canonical": "#4ade80", "cssVar": "--ok (html.night)" },
+      "night-warn": { "role": "state", "displayName": "Night Warning", "canonical": "#fbbf24", "cssVar": "--warn (html.night)" },
+      "night-bad": { "role": "state", "displayName": "Night Danger", "canonical": "#ff8a80", "cssVar": "--bad (html.night)" },
+      "night-route-line-2-violet": { "role": "secondary", "displayName": "Night Route Line 2", "canonical": "#a78bfa", "cssVar": "--line2 (html.night)" }
+    },
+    "typographyMeta": {
+      "signal": { "displayName": "Signal", "purpose": "Driver banner word (STOP 3.4rem, PASSENGER AHEAD 1.9rem, CONTINUE 1.6rem) and the on-board count." },
+      "display": { "displayName": "Display", "purpose": "The commuter's one big distance; green when near, grey when old." },
+      "headline": { "displayName": "Headline", "purpose": "Page headings (h1 1.75rem, h2 1.4rem, start h1 2rem)." },
+      "title": { "displayName": "Title", "purpose": "Card headings, tile names, plate numbers." },
+      "body": { "displayName": "Body", "purpose": "Running text, tabular numbers." },
+      "label": { "displayName": "Label", "purpose": "Buttons, form labels, segmented options, badges (smaller sizes)." },
+      "small": { "displayName": "Small", "purpose": "Muted status lines, error range and age, helper text." }
+    },
+    "shadows": [
+      { "name": "float", "value": "0 1px 3px rgba(16,26,25,.10), 0 8px 24px -6px rgba(16,26,25,.22)", "night": "0 1px 3px rgba(0,0,0,.5), 0 8px 24px -6px rgba(0,0,0,.6)", "purpose": "Things floating over the map: desktop panel, locate button, Almost here alert; menu panel; admin drawer." },
+      { "name": "raise", "value": "0 1px 2px rgba(16,26,25,.06), 0 2px 8px -2px rgba(16,26,25,.10)", "night": "0 1px 2px rgba(0,0,0,.4)", "purpose": "Map chips, selected segmented option, map zoom buttons." },
+      { "name": "sheet", "value": "0 -6px 24px -8px rgba(16,26,25,.28)", "purpose": "Phone bottom panel." },
+      { "name": "ring", "value": "0 0 0 3px rgba(0,122,109,.28)", "night": "0 0 0 3px rgba(43,196,176,.35)", "purpose": "Input focus ring." },
+      { "name": "focus-outline", "value": "3px solid var(--brand), offset 2px", "purpose": "Keyboard focus on everything." }
+    ],
+    "motion": [
+      { "name": "ease", "value": "cubic-bezier(.16,1,.3,1)", "purpose": "Default ease-out for everything that moves." },
+      { "name": "t", "value": "140ms", "purpose": "Hover, press and colour transitions." },
+      { "name": "enter", "value": "240ms ease, translateY(6px) + fade", "purpose": "Cards, banners, tiles appearing." },
+      { "name": "sheet-up", "value": "320ms ease, translateY(40px) + fade", "purpose": "Phone panel on load." },
+      { "name": "seg-pill", "value": "260ms ease", "purpose": "Selected chip sliding in segmented controls (PS.pill)." },
+      { "name": "hold", "value": "800ms, JS-drawn scaleX fill", "purpose": "Hold to confirm (PS.hold); shows under reduced motion too." },
+      { "name": "progress", "value": "500ms ease fill, then tick draw 360ms", "purpose": "Button to progress (PS.progress)." },
+      { "name": "num-pop", "value": "260ms ease, translateY(+/-40%)", "purpose": "Number changes (PS.popNum): up from below, down from above." },
+      { "name": "reveal", "value": "240ms ease, 40ms stagger capped at 120ms", "purpose": "First fill of lists (PS.reveal)." },
+      { "name": "shake", "value": "360ms cubic-bezier(.36,.07,.19,.97)", "purpose": "Refused input or short tap on a hold button." },
+      { "name": "live", "value": "1.8s ease-out infinite ring", "purpose": "Live pins and dots." },
+      { "name": "page", "value": "view transition 140ms out / 200ms in", "purpose": "Page navigation fade." },
+      { "name": "reduced-motion", "value": "160ms fade only", "purpose": "No movement; state changes fade; pulses off." }
+    ],
+    "breakpoints": [
+      { "name": "panel-float", "value": "720px", "purpose": "Commuter panel floats at the left over a full-height map." },
+      { "name": "container-pad", "value": "768px" },
+      { "name": "table-stack", "value": "max 900px" },
+      { "name": "admin-sidebar", "value": "1024px" },
+      { "name": "landscape-short", "value": "orientation landscape and max-height 600px" }
+    ],
+    "night": { "trigger": "html.night class; 18:00-06:00 by the clock, menu override stored 12 h", "excluded": "admin screens" },
+    "map": {
+      "tiles": "OpenStreetMap; day filter saturate(.55) brightness(1.03); night filter invert(.92) hue-rotate(180deg) saturate(.45) brightness(.92)",
+      "routeLine1": "solid, 6px, var(--line1), round caps",
+      "routeLine2": "dashed 10 8, 4px, var(--line2), drawn on top",
+      "casing": "10px (line 1) / 8px (line 2), white by day, #0b1211 at night, opacity .9"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action on a screen, e.g. I am waiting here.",
+      "html": "<button class=\"ds-btn\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/></svg>I am waiting here</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:10px 20px;border:1.5px solid transparent;border-radius:14px;background:#007a6d;color:#fff;font:700 1rem/1.45 Figtree,system-ui,sans-serif;cursor:pointer;transition:background 140ms,transform 140ms cubic-bezier(.16,1,.3,1)}.ds-btn:hover{background:#005c52}.ds-btn:focus-visible{outline:3px solid #007a6d;outline-offset:2px}.ds-btn:active{transform:scale(.98)}"
+    },
+    {
+      "name": "Grey Button",
+      "kind": "button",
+      "refersTo": "button-grey",
+      "description": "Secondary actions and driver quick-count buttons.",
+      "html": "<button class=\"ds-btn-grey\">Full</button>",
+      "css": ".ds-btn-grey{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:10px 20px;border:0;border-radius:14px;background:#eef2f1;color:#101a19;font:700 1rem/1.45 Figtree,system-ui,sans-serif;cursor:pointer;transition:background 140ms,transform 140ms}.ds-btn-grey:hover{background:#dde3e1}.ds-btn-grey:focus-visible{outline:3px solid #007a6d;outline-offset:2px}.ds-btn-grey:active{transform:scale(.98)}"
+    },
+    {
+      "name": "Danger Button (hold)",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Hard-to-undo actions; needs a 0.8 s hold with a fill sweeping inside.",
+      "html": "<button class=\"ds-btn-danger\"><span class=\"ds-fill\"></span><span>Cancel waiting</span><span class=\"ds-hint\">Hold to cancel</span></button>",
+      "css": ".ds-btn-danger{position:relative;overflow:hidden;display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;min-height:58px;width:100%;padding:10px 20px;border:1.5px solid #b3261e;border-radius:14px;background:#fff;color:#8c1d18;font:700 1.1rem/1.45 Figtree,system-ui,sans-serif;cursor:pointer}.ds-btn-danger>span{position:relative}.ds-btn-danger .ds-fill{position:absolute;inset:0;background:currentColor;opacity:.16;transform:scaleX(.4);transform-origin:left}.ds-btn-danger .ds-hint{flex-basis:100%;font-size:.78rem;font-weight:600;opacity:.8;line-height:1.15}.ds-btn-danger:hover{background:#eef2f1}.ds-btn-danger:focus-visible{outline:3px solid #007a6d;outline-offset:2px}.ds-btn-danger:active{transform:scale(.98)}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "All form fields.",
+      "html": "<label class=\"ds-label\">Plate number<input class=\"ds-input\" placeholder=\"ABC 1234\"></label>",
+      "css": ".ds-label{display:block;font:700 1rem/1.45 Figtree,system-ui,sans-serif;color:#101a19}.ds-input{display:block;width:100%;margin-top:6px;min-height:52px;padding:10px 14px;border:1.5px solid #dde3e1;border-radius:10px;background:#fff;color:#101a19;font:400 1rem Figtree,system-ui,sans-serif;box-sizing:border-box;transition:border-color 140ms,box-shadow 140ms}.ds-input:hover{border-color:#4b5a58}.ds-input:focus-visible,.ds-input:focus{outline:none;border-color:#007a6d;box-shadow:0 0 0 3px rgba(0,122,109,.28)}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "nav",
+      "refersTo": "segmented",
+      "description": "Direction, Log in / Create account, Commuter / Driver; selected chip slides.",
+      "html": "<div class=\"ds-seg\"><button class=\"ds-opt on\">Auto</button><button class=\"ds-opt\">To Bayan</button><button class=\"ds-opt\">To Paliparan</button></div>",
+      "css": ".ds-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;background:#eef2f1;border-radius:14px}.ds-opt{min-height:46px;border:0;border-radius:10px;background:none;color:#4b5a58;font:700 .95rem Figtree,system-ui,sans-serif;cursor:pointer;transition:color 140ms,background 140ms}.ds-opt:hover{color:#101a19}.ds-opt:focus-visible{outline:3px solid #007a6d}.ds-opt:active{transform:scale(.98)}.ds-opt.on{background:#fff;color:#101a19;box-shadow:0 1px 2px rgba(16,26,25,.06),0 2px 8px -2px rgba(16,26,25,.10)}"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Online / offline / old position; ok and warn carry a dot.",
+      "html": "<span class=\"ds-badge ok\">Online</span> <span class=\"ds-badge warn\">Old position</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:2px 10px;border-radius:999px;background:#eef2f1;color:#101a19;font:700 .8rem Figtree,system-ui,sans-serif}.ds-badge.ok{background:#e2f3e7;color:#13602c}.ds-badge.warn{background:#fff1d6;color:#6b3e00}.ds-badge.ok::before,.ds-badge.warn::before{content:\"\";width:7px;height:7px;border-radius:50%;background:currentColor}"
+    },
+    {
+      "name": "Next Jeepney Row",
+      "kind": "custom",
+      "refersTo": "sheet",
+      "description": "Signature: line badge, plate, the one big distance, error range and age.",
+      "html": "<div class=\"ds-sheet\"><div class=\"ds-grab\"></div><div class=\"ds-near\"><span class=\"ds-lb\">1</span><b class=\"ds-plate\">TEST 0001</b><span class=\"ds-dist\">500 m</span><span class=\"ds-meta\">&plusmn;50 m &middot; Position updated 8 s ago</span></div></div>",
+      "css": ".ds-sheet{max-width:400px;padding:8px 16px 16px;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px -8px rgba(16,26,25,.28);font-family:Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#101a19}.ds-grab{width:40px;height:5px;border-radius:3px;background:#dde3e1;margin:0 auto 12px}.ds-near{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 12px}.ds-lb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#007a6d;color:#fff;font-weight:800}.ds-plate{font-weight:800;font-size:1.05rem}.ds-dist{text-align:right;font-size:2.5rem;line-height:1;font-weight:800;letter-spacing:-.03em}.ds-meta{grid-column:1/4;color:#4b5a58;font-size:.88rem}"
+    },
+    {
+      "name": "Driver STOP Banner",
+      "kind": "custom",
+      "refersTo": "banner-stop",
+      "description": "Signature: the only filled block on the driver screen.",
+      "html": "<div class=\"ds-stop\"><svg viewBox=\"0 0 24 24\" width=\"76\" height=\"76\"><path fill=\"currentColor\" d=\"M8.3 2h7.4L22 8.3v7.4L15.7 22H8.3L2 15.7V8.3z\"/></svg><div class=\"ds-act\">STOP</div><div class=\"ds-det\">Nearest waiting passenger is 38 m ahead.</div><div class=\"ds-bar\"><span></span></div></div>",
+      "css": ".ds-stop{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:220px;padding:28px 18px;border-radius:20px;background:#007a6d;color:#fff;text-align:center;font-family:Figtree,system-ui,sans-serif}.ds-act{font-size:3.4rem;font-weight:900;letter-spacing:.01em;line-height:1.05}.ds-det{font-weight:600;margin-top:4px}.ds-bar{width:100%;max-width:320px;height:10px;margin-top:12px;border-radius:999px;background:rgba(255,255,255,.3);overflow:hidden}.ds-bar span{display:block;width:80%;height:100%;background:currentColor;border-radius:inherit}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat white card with a faint edge and no shadow.",
+      "html": "<div class=\"ds-card\"><h3>Passengers on board</h3><p>Capacity 22 &middot; <b>22</b> free seats</p></div>",
+      "css": ".ds-card{background:#fff;border:1px solid rgba(16,26,25,.08);border-radius:20px;padding:16px;font-family:Figtree,system-ui,sans-serif;color:#101a19}.ds-card h3{margin:0 0 10px;font-size:1rem;font-weight:700;color:#4b5a58}.ds-card p{margin:0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Map Is the Screen",
+    "overview": "PASIJODA follows the familiar ride-app pattern (Angkas, Grab, Google Maps transit, Sakay.ph) and aims to do it at the same level of care. The commuter screen is a full-screen map with one panel that answers one question: how far is my jeepney? The driver screen answers another: stop or go? Everything else is secondary and sits lower or folded away.\n\nSurfaces are flat white (by day) or near-black (at night) with no gradients. One teal is the brand and the only \"you can press this\" colour. Green, amber and red appear only to show state. Shadows are used only for things that float over the map. Commuter, driver, start, login and survey screens switch to dark from 6 pm to 6 am (a menu item overrides this for 12 hours); admin always stays light.\n\nThe system rejects the stacked-card dashboard, gradient hero boxes, coloured glow shadows and status-chip clutter of the earlier looks, and anything playful, jeepney-kitsch, bank-like or techy.",
+    "keyCharacteristics": [
+      "Map full screen; one bottom panel on phones, a 400px panel floating at the left on screens 720px and wider.",
+      "One big number per screen (the distance, the driver's on-board count, the STOP word).",
+      "One brand teal for actions; state colours only for state.",
+      "Figtree throughout, tabular numbers.",
+      "Every press shows a result inside the thing pressed (progress inside the button, hold fill, shake on refusal)."
+    ],
+    "rules": [
+      { "name": "The Same Colour, Same Meaning Rule", "body": "Teal means PASIJODA or \"press this\"; green means ok, amber warning, red danger. A colour never changes meaning between screens, and colour is never the only signal (a word or icon always goes with it).", "section": "colors" },
+      { "name": "The Every Colour Has a Night Twin Rule", "body": "Colours live as CSS variables in `:root` and are redefined under `html.night`. Components read the variables; they do not hard-code day colours.", "section": "colors" },
+      { "name": "The Only Floating Things Cast Shadows Rule", "body": "If an element is not floating over the map or over other content, it has no shadow.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep one big number per screen and let everything else be smaller and quieter.",
+      "Do use Brand Teal (#007a6d, night #2bc4b0) for anything pressable and for nothing that is only decoration.",
+      "Do read colours from the CSS variables so night mode works; add the night value for any new colour.",
+      "Do show how old and how exact a position is next to it (error range, \"updated N s ago\", amber \"Old position\").",
+      "Do keep touch targets at 52px for main actions and at least 44px for everything else.",
+      "Do use the hold-to-confirm button for actions that are hard to undo.",
+      "Do give every press a visible result inside the control that was pressed."
+    ],
+    "donts": [
+      "Don't use gradients, coloured glow shadows or shadows on things that are not floating.",
+      "Don't use green, amber or red for decoration or branding; they mean ok, warning and danger.",
+      "Don't use violet for anything except route line 2.",
+      "Don't stack the commuter screen into cards; the map is the screen and the panel is the only layer on it.",
+      "Don't add a second font, images, or CSS/JS frameworks; the app must stay fast on low-end phones.",
+      "Don't add hover-only effects, tilt, confetti or other decorative motion.",
+      "Don't put Angkas or Grab branding, colours or marks anywhere.",
+      "Don't make admin dark; night mode is for the street screens only."
+    ]
+  }
+}
