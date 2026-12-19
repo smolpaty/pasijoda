@@ -228,7 +228,7 @@
     if (waiting) PS.keepAwake(); else PS.releaseAwake();   // the screen may sleep again once waiting is over
     $('btn-wait').hidden = waiting && !$('btn-wait').classList.contains('prog');   // let the tick finish first
     $('btn-cancel').hidden = !waiting || $('btn-wait').classList.contains('prog');
-    $('btn-pickedup').hidden = !s.waiting;
+    $('btn-pickedup').hidden = !s.waiting && !$('btn-pickedup').classList.contains('prog');
     if (waiting) $('consent').hidden = true;
     $('line').querySelectorAll('.opt').forEach((b) => { b.disabled = !!s.waiting; });
     // while waiting the direction cannot change, so the switch gives its row back to the map; the waiting card names it
@@ -403,13 +403,21 @@
     tick();
   }
 
-  async function pickedUp() {
+  // pg: the button's own progress (sending, then a tick), as for "I am waiting here"; without it the caller shows a spinner
+  async function pickedUp(pg) {
     try {
+      if (pg) pg.step(t('Sending...'), 0.6);
       await PS.api('POST', '/api/waiting/picked-up');
       waiting = false; fixBuf = [];
       PS.releaseAwake();
+      $('btn-cancel').hidden = true;   // nothing left to cancel while the tick shows
       setMsg(t('Thank you. You are marked as picked up.'), 'ok', true);
-    } catch (e) { setMsg(e.network ? t('No connection. Try again when online.') : e.message, 'warn'); }
+      PS.buzz(60);
+      if (pg) await pg.done(t('Picked up'), 'ok');
+    } catch (e) {
+      if (pg) pg.fail();
+      setMsg(e.network ? t('No connection. Try again when online.') : e.message, 'warn');
+    }
     tick();
   }
 
@@ -451,7 +459,7 @@
     }).observe(sheet);
     // Hold to cancel: a quick wrong tap cannot throw away the wait
     PS.hold($('btn-cancel'), () => PS.busy($('btn-cancel'), cancelWaiting, t('Cancelling...')), t('Hold to cancel'));
-    $('btn-pickedup').addEventListener('click', () => PS.busy($('btn-pickedup'), pickedUp, t('Sending...')));
+    $('btn-pickedup').addEventListener('click', () => { const b = $('btn-pickedup'); if (!b.classList.contains('prog')) pickedUp(PS.progress(b)); });
     $('btn-board-yes').addEventListener('click', () => PS.busy($('btn-board-yes'), pickedUp));
     $('btn-board-no').addEventListener('click', () => PS.busy($('btn-board-no'), stillWaiting));
     // Wake lock is re-taken by PS.keepAwake itself; here only the paused polling restarts.

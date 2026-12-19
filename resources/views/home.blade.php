@@ -14,6 +14,12 @@
         <div class="home-intro">
             <h1>{{ __('Who are you?') }}</h1>
             <p class="tagline">{{ __('Jeepneys stop where people are actually waiting.') }}</p>
+            {{-- phones (19122026): a small fixed map of the route with the jeepneys on it now. The commuter screen
+                 opened next reuses the same map files and tiles. --}}
+            <figure id="routestrip" class="routestrip">
+                <div id="stripmap" class="stripmap" role="img" aria-labelledby="rs-cap"><span class="maploading">{{ __('Loading map...') }}</span></div>
+                <figcaption id="rs-cap" class="rs-cap"></figcaption>
+            </figure>
             @if ($live > 0)
                 <p class="livecount"><span class="livedot" aria-hidden="true"></span> {{ trans_choice(':count jeepney on the route now|:count jeepneys on the route now', $live, ['count' => $live]) }}</p>
             @endif

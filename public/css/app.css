@@ -120,6 +120,15 @@ html.night .btn.out{color:var(--brand)!important}
 details.how>summary,.guidetip>summary,details.backup>summary,.allj>summary,a.tile,.choice span{-webkit-tap-highlight-color:transparent}
 details.how>summary,.guidetip>summary,details.backup>summary,.allj>summary{transition:opacity var(--t)}
 details.how>summary:active,.guidetip>summary:active,details.backup>summary:active,.allj>summary:active{opacity:.65}
+@media (hover:hover) and (pointer:fine){
+  .menu summary:hover,.navbtn:hover,.iconbtn:hover{background:var(--line)}
+  .fab:hover{background:var(--sunken)}
+  .seg .opt:not(.on):not(:disabled):hover,.seg a:not(.on):hover,.seg label:hover input:not(:checked)+span{color:var(--ink)}
+  details.how>summary:hover,.guidetip>summary:hover,details.backup>summary:hover{color:var(--ink)}
+  .allj>summary:hover{color:var(--brand-ink)}
+}
+.seg .opt,.seg a,.seg label span,details.how>summary,.guidetip>summary,details.backup>summary,.allj>summary{transition:color var(--t),opacity var(--t),transform 160ms var(--ease)}
+.fab{transition:bottom 340ms var(--ease),transform 160ms var(--ease),background-color var(--t)}
 /* things that open: the account menu grows from its button, fold-outs ease in, the admin menu slides in */
 .menu .panel{transform-origin:top right}
 .menu[open] .panel{animation:menu-in 160ms var(--ease) both}
@@ -227,10 +236,27 @@ ul.list li.is-next{background:var(--brand-tint);border-radius:var(--r-s);padding
 html.night .tile .circle{color:var(--brand)}
 .tile:nth-child(2) .circle{background:var(--sunken);color:var(--ink)}
 .tile .circle svg{width:30px;height:30px}
-.tile b{display:block;font-size:1.2rem;letter-spacing:-.01em}
+.tile b{color:var(--ink);display:block;font-size:1.2rem;letter-spacing:-.01em}
 .tile span.sub{display:block;color:var(--muted);font-size:.92rem;margin-top:2px}
 .tile .chev{width:20px;height:20px;color:var(--muted)}
 .langrow{margin-top:18px}
+/* start screen on phones: title and the live route strip on top, the two choices low where the thumb reaches */
+@media (max-width:1023px){
+  .home-intro{display:flex;flex-direction:column;min-height:calc(100vh - var(--head) - 40px);min-height:calc(100dvh - var(--head) - 40px)}
+  .home-intro .tagline{margin:0 0 16px}
+  .home-intro .routestrip{flex:1 1 auto;display:flex;flex-direction:column;margin:0 0 16px}
+  .home-intro .stripmap{flex:1 1 0}
+  .home-intro .langrow{margin:12px 0 0}
+  .home-intro>.livecount{display:none}
+}
+.stripmap{position:relative;min-height:96px;border-radius:var(--r);overflow:hidden;background:var(--sunken);z-index:0}
+.stripmap.leaflet-container{background:var(--sunken)}
+.routestrip{margin:0 0 16px;padding:8px 8px 12px;border-radius:var(--r-l);background:var(--surface);border:1px solid var(--edge)}
+@media (max-width:1023px) and (max-height:700px){.home-intro .routestrip{margin-bottom:12px;padding:6px 6px 10px}.home-intro .tagline{margin-bottom:12px}.home-intro .langrow{margin-top:8px}}
+.rs-cap{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;margin:12px 6px 0;padding:4px 12px;border-radius:var(--pill);background:var(--sunken);color:var(--muted);font-weight:600;font-size:.88rem}
+.rs-cap.on{background:var(--ok-bg);color:var(--ok-fg)}
+.rs-cap.on::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+@media (min-width:1024px){.routestrip{display:none}}
 
 /* ---- map pins (Leaflet) ---- */
 #map{height:56vh;min-height:300px;max-height:680px;border-radius:var(--r-l);margin-bottom:12px;z-index:0;background:var(--sunken)}
@@ -479,6 +505,11 @@ form.paged .stepno{display:none}
 .slidein{animation:slidein 300ms var(--ease) 1}
 .rise-in{animation:rise 220ms var(--ease) 1}
 .sheet .btn.big:not([hidden]){animation:rise 180ms var(--ease) 1}
+/* content that appears inside the commuter panel and next to the driver counter fades up instead of popping in */
+.sheet .card:not([hidden]),.sheet .waitcard:not([hidden]),.sheet .stale-note:not([hidden]),.sheet .consent:not([hidden]),#auto-note:not([hidden]){animation:rise 220ms var(--ease) both}
+/* survey: the next statement comes from the right, going back comes from the left (classes set by the survey script) */
+.slide-l{animation:from-right 200ms var(--ease) 1}
+.slide-r{animation:from-left 200ms var(--ease) 1}
 .msg.ok:not(:empty)::before{animation:pop 260ms var(--ease) 1}
 /* hold to confirm */
 .btn.hold{position:relative;overflow:hidden;flex-wrap:wrap;row-gap:0;-webkit-touch-callout:none}
@@ -522,6 +553,8 @@ html.night .btn.prog-ok{color:#04140a!important}
 @keyframes num-down{from{opacity:0;transform:translateY(-40%)}}
 @keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 @keyframes fadein{from{opacity:0}}
+@keyframes from-right{from{opacity:0;transform:translateX(12px)}}
+@keyframes from-left{from{opacity:0;transform:translateX(-12px)}}
 @keyframes menu-in{from{opacity:0;transform:scale(.95) translateY(-4px)}}
 @keyframes fold-in{from{opacity:0;transform:translateY(-6px)}}
 @keyframes drawer-in{from{transform:translateX(-100%)}}
@@ -535,7 +568,7 @@ html.night .btn.prog-ok{color:#04140a!important}
 /* Reduced motion: no movement, but state changes still show as a short fade; the hold fill (drawn by JS) stays. */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition-property:color,background-color,border-color,opacity!important;scroll-behavior:auto!important}
-  .card,.banner,.tile,.sheet,.slidein,.rise-in,.txt-in,.num-up,.num-down,.reveal>li,.sheet .btn.big:not([hidden]),.pin.drop{animation:fadein 160ms ease-out both!important}
+  .card,.banner,.tile,.sheet,.slidein,.slide-l,.slide-r,.sheet .waitcard:not([hidden]),.sheet .stale-note:not([hidden]),.sheet .consent:not([hidden]),#auto-note:not([hidden]),.rise-in,.txt-in,.num-up,.num-down,.reveal>li,.sheet .btn.big:not([hidden]),.pin.drop{animation:fadein 160ms ease-out both!important}
   .bump,.pulse,.btn.hold.holding,.btn:active,.tile:active,.brand:active,.menu summary:active,.navbtn:active,.iconbtn:active,.fab:active,.leaflet-bar a:active,.seg .opt:active,.seg a:active,.seg label:active span,.check:active input,.choice:active span{animation:none!important;transform:none!important}
   .pwtoggle:active{transform:translateY(-50%)!important}
   .menu[open] .panel,details[open]>:not(summary),#navtoggle:checked~.shell .side{animation:fadein 120ms ease-out both!important}
