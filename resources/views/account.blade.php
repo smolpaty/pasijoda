@@ -20,7 +20,8 @@
                 @include('partials.error', ['name' => 'plate'])
                 <p class="muted">{{-- 15122026 ai --}}If you change your jeepney, the admin must approve it again before you can drive.
                     Status: <span class="badge {{ auth()->user()->approved ? 'ok' : 'warn' }}">{{ auth()->user()->approved ? 'Approved' : 'Waiting for approval' }}</span></p>
-                <p><button class="btn" type="submit">Save jeepney</button></p>
+                {{-- 19122026 ai: main-button rule (full width, icon), DECISIONS Dec 19 mobile consistency --}}
+                <p><button class="btn big" type="submit">@include('partials.icon', ['ic' => 'bus']) Save jeepney</button></p>
             </form>
             </section>
         @endif
@@ -31,7 +32,7 @@
             @include('partials.password', ['id' => 'current_password', 'name' => 'current_password', 'label' => 'Current password', 'auto' => 'current-password'])
             @include('partials.password', ['id' => 'password', 'name' => 'password', 'label' => 'New password (at least 8 characters)', 'auto' => 'new-password'])
             @include('partials.password', ['id' => 'password_confirmation', 'name' => 'password_confirmation', 'label' => 'Confirm new password', 'auto' => 'new-password'])
-            <p><button class="btn" type="submit">Change password</button></p>
+            <p class="mb0"><button class="btn big" type="submit">@include('partials.icon', ['ic' => 'check']) Change password</button></p>
         </form>
         </section>
         </div>

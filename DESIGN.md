@@ -208,12 +208,14 @@ A quiet grey-green neutral set, one teal for actions and brand, and three state 
 **Font:** Figtree (self-hosted, variable weight 300 to 900, `public/fonts`, swap), falling back to system-ui. Numbers are tabular everywhere so distances and counts do not jiggle as they update.
 
 ### Hierarchy
-- **Signal** (900, 3.4rem, line-height 1.05): the driver banner word (STOP 3.4rem; PASSENGER AHEAD 1.9rem; CONTINUE 1.6rem). Also the on-board count (3.4rem, 900, -0.03em).
-- **Display** (800, 2.5rem, line-height 1, -0.03em): the commuter's one big distance. Turns green when near, grey when the position is old.
-- **Headline** (800, 1.75rem; h2 1.4rem; start screen h1 2rem; -0.015em, balanced wrapping): page headings.
-- **Title** (800, 1.1rem): card headings, tile names (1.2rem), plate number (1.05rem).
+- **Signal** (900, 3.4rem, line-height 1.05): the driver banner word (STOP 3.4rem; PASSENGER AHEAD 1.9rem; CONTINUE 1.6rem). The driver on-board count is 800 (3.4rem, -0.03em). These two stay heavy: drivers read them at arm's length.
+- **Display** (600, 2.5rem, line-height 1, -0.03em): the commuter's one big distance. Turns green when near, grey when the position is old.
+- **Headline** (600, 1.75rem; h2 1.4rem; start screen h1 2rem; -0.015em, balanced wrapping): page headings.
+- **Title** (600, 1.1rem): card headings, tile names (1.2rem). Plate number 500 (1.05rem).
 - **Body** (400, 1rem, line-height 1.45): all running text.
-- **Label** (700, 1rem): buttons, form labels, segmented options (0.95rem), badges (0.8rem).
+- **Label** (600, 1rem): form labels, segmented options (0.95rem), badges (0.8rem), bold text inside sentences. Buttons are 500. Quiet helper text (menu items, notes, steps) is 500.
+
+The type is deliberately light (changed Dec 19 2026 because 700-900 everywhere read as too thick); the logo stays 700.
 - **Small** (0.9rem, muted): status lines, error range and age under the distance, helper text. Smallest in use: 0.78rem for chart labels and the hold hint.
 
 ## Layout
@@ -276,6 +278,8 @@ OpenStreetMap tiles desaturated (55% saturation) by day and inverted to dark at 
 
 ### Motion
 Short, ease-out (`cubic-bezier(.16,1,.3,1)`), state changes only: 140ms for hovers and presses, 220-320ms for things appearing, 500-600ms for bars filling. Numbers slide in from below when they go up and from above when they go down. Live dots pulse slowly. With reduced motion nothing moves: state changes become short fades and the hold fill still shows.
+
+Every tappable control answers a press: buttons and round or small controls scale down slightly (.92 for round icon buttons, .96-.98 for the rest); full-width rows (menu items, side links) tint instead; fold-out headings dim. Anything that opens moves from where it came from: the account menu grows from its button (160ms), fold-out content eases down 6px (220ms), the admin phone menu slides in from the left (240ms). The commuter panel follows the finger when its handle is dragged and snaps folded or open (340ms); folded, it ends just under the main button.
 
 ## Do's and Don'ts
 

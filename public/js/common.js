@@ -168,7 +168,8 @@
     if (ok !== undefined) PS.netOk = ok;
     const n = document.getElementById('net'); if (!n) return;
     const q = PS.queueSize();
-    n.textContent = PS.netOk ? (q ? PS.t('Online \u00b7 sending :n', { n: q }) : PS.t('Online')) : (q ? PS.t('Offline \u00b7 :n saved', { n: q }) : PS.t('Offline'));
+    const txt = PS.netOk ? (q ? PS.t('Online \u00b7 sending :n', { n: q }) : PS.t('Online')) : (q ? PS.t('Offline \u00b7 :n saved', { n: q }) : PS.t('Offline'));
+    if (n.textContent !== txt) { const first = n.textContent === '...' || !n.textContent; n.textContent = txt; if (!first) PS.bump(n, 'txt-in'); }
     n.className = 'badge ' + (PS.netOk && !q ? 'ok' : 'warn');
   };
   PS.bump = function (el, cls) {   // one short pulse; restarts if already running
@@ -327,10 +328,15 @@ PS.makeMap = function (elId, route, opts) {
     const el = document.documentElement;
     if (el.classList.contains('night') === on) return;
     el.classList.toggle('night', on);
+    const tc = document.querySelector('meta[name=theme-color]');
+    if (tc) tc.content = on ? '#141d1c' : '#ffffff';   // browser bar matches the header
     if (PS.restyleLines) PS.restyleLines();
   };
   PS.setNight = function (on) {
-    PS.applyNight(on);
+    // a chosen switch cross-fades (View Transitions where the browser has them); the automatic 6 pm switch does not
+    const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (document.startViewTransition && !calm) document.startViewTransition(() => PS.applyNight(on));
+    else PS.applyNight(on);
     try { localStorage.setItem('ps_night_choice', JSON.stringify({ on: on, t: Date.now() })); } catch (e) { /* not available */ }
   };
 

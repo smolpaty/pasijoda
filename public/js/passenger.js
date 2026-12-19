@@ -266,6 +266,58 @@
 
   // One poll at a time. While the page is hidden and the commuter is not waiting, polling stops
   // (saves data and battery); it starts again when the page is shown.
+  // Bottom panel fold (phones): drag the handle down, or tap it, to show more map. Folded, the panel still shows
+  // the next jeepney and the main button. The panel follows the finger; release snaps by position or flick speed.
+  function sheetFold(sheet, grab) {
+    let want = false, off = 0, max = 0, y0 = 0, o0 = 0, ly = 0, lt = 0, v = 0, drag = false, moved = false;
+    const none = { off: () => 0, refit() {} };
+    if (!sheet || !grab) return none;
+    const wide = window.matchMedia('(min-width: 720px)');
+    const calcMax = () => {   // fold so the bottom of the first visible big button stays on screen
+      const b = Array.prototype.find.call(sheet.querySelectorAll('.btn.big'), (x) => !x.hidden && x.offsetParent);
+      if (!b) return 0;
+      const keep = b.getBoundingClientRect().bottom - sheet.getBoundingClientRect().top + sheet.scrollTop + 10;   // under the 12 px gap, so the next button stays hidden
+      const m = Math.round(sheet.offsetHeight - keep);
+      return m > 48 ? m : 0;   // not worth folding for a few pixels
+    };
+    const show = (o) => { sheet.style.transform = o ? 'translateY(' + o + 'px)' : ''; };
+    const mark = (o) => { grab.setAttribute('aria-expanded', o ? 'false' : 'true'); grab.setAttribute('aria-label', t(o ? 'Show details' : 'Show more of the map')); };
+    const set = (o) => {
+      off = o; show(o); mark(o);
+      document.documentElement.style.setProperty('--sheet-h', (sheet.offsetHeight - o) + 'px');
+      setTimeout(() => { if (map) map.invalidateSize({ pan: false }); }, 360);
+    };
+    const snap = (folded) => { want = folded; if (folded) { sheet.scrollTop = 0; max = calcMax(); } set(folded && max ? max : 0); };
+    grab.addEventListener('pointerdown', (e) => {
+      if (wide.matches) return;
+      drag = true; moved = false; y0 = ly = e.clientY; lt = e.timeStamp; v = 0; o0 = off;
+      sheet.scrollTop = 0; max = calcMax();
+      sheet.classList.add('dragging');
+      try { grab.setPointerCapture(e.pointerId); } catch (err) { /* not supported */ }
+    });
+    grab.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dy = e.clientY - y0; if (Math.abs(dy) > 4) moved = true;
+      let o = o0 + dy;
+      if (o < 0) o = o / 4; else if (o > max) o = max + (o - max) / 4;   // resist past either end
+      if (e.timeStamp > lt) v = (e.clientY - ly) / (e.timeStamp - lt);
+      ly = e.clientY; lt = e.timeStamp;
+      show(o);
+    });
+    const end = () => {
+      if (!drag) return; drag = false; sheet.classList.remove('dragging');
+      if (!moved) { snap(!off); return; }   // a tap toggles
+      const o = o0 + (ly - y0);
+      snap(v > 0.35 ? true : v < -0.35 ? false : o > max / 2);   // a flick wins over the position
+    };
+    grab.addEventListener('pointerup', end);
+    grab.addEventListener('pointercancel', end);
+    grab.addEventListener('click', (e) => { if (e.detail === 0) snap(!off); });   // keyboard Enter / Space
+    wide.addEventListener('change', () => { want = false; set(0); });
+    return { off: () => off, refit() { if (want && !drag) {   // the person folded it: stay folded as the content changes
+       const m = calcMax(); if (m !== off) { off = m; show(m); mark(m); } } } };
+  }
+
   async function tick() {
     clearTimeout(timer); timer = null;
     if (ticking) return;
@@ -391,8 +443,10 @@
     $('btn-consent-no').addEventListener('click', () => { $('consent').hidden = true; });
     $('btn-showme').addEventListener('click', showMe);
     const sheet = $('sheet');
+    const fold = sheetFold(sheet, $('grab'));
     if (sheet && window.ResizeObserver) new ResizeObserver(() => {
-      document.documentElement.style.setProperty('--sheet-h', sheet.offsetHeight + 'px');
+      fold.refit();   // content changed while folded: keep the main button as the bottom edge
+      document.documentElement.style.setProperty('--sheet-h', (sheet.offsetHeight - fold.off()) + 'px');
       map.invalidateSize();
     }).observe(sheet);
     // Hold to cancel: a quick wrong tap cannot throw away the wait

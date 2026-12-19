@@ -101,7 +101,7 @@
     ul.innerHTML = '';
     if (!adviceVisible) { $('list-card').hidden = true; return; }
     $('list-card').hidden = false;
-    if (!s.list.length) { ul.innerHTML = '<li class="muted">' + t('No waiting passengers ahead on your direction.') + '</li>'; }
+    if (!s.list.length) { ul.innerHTML = '<li class="muted empty">' + t('No waiting passengers ahead on your direction.') + '</li>'; }
     s.list.forEach((w, i) => {
       const li = document.createElement('li');
       li.textContent = (i + 1) + '. ' + t(':dist ahead', { dist: PS.fmtDist(w.distance_m) });
@@ -154,7 +154,7 @@
     const note = $('stale-note');
     note.hidden = !stale;
     if (stale) note.textContent = t('Your last position was sent :age. Passengers cannot see you live.', { age: PS.fmtAge(age) });
-    $('pos-age').textContent = age == null ? t('No position yet') : t('Position sent :age', { age: PS.fmtAge(age) });
+    $('pos-age').textContent = age == null ? t('No position yet') : t('Position updated :age', { age: PS.fmtAge(age) });
 
     onBoard = s.vehicle.on_board; capacity = s.vehicle.capacity;
     PS.roll($('n-ahead'), adviceVisible ? s.n_ahead : null);

@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="base-url" content="{{ url('/') }}">
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#141d1c" media="(prefers-color-scheme: dark)">
+    {{-- browser bar colour follows PASIJODA's own night mode (set by the night script and PS.applyNight), not the phone's dark mode --}}
+    <meta name="theme-color" content="#ffffff">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <link rel="icon" href="{{ asset('icons/icon-192.png') }}">
     <title>@yield('title', 'PASIJODA')</title>
@@ -16,7 +16,7 @@
     {{-- Night mode (redesign 19122026: commuter, driver and start screens, not admin): automatic 6 pm - 6 am unless
          this phone chose in the last 12 hours (same rule as PS.nightChoice). Runs before paint. --}}
     @unless (request()->routeIs('admin.*'))
-        <script>try { var c = JSON.parse(localStorage.getItem('ps_night_choice') || 'null'), h = new Date().getHours(); if ((c && Date.now() - c.t < 432e5) ? c.on : (h >= 18 || h < 6)) document.documentElement.classList.add('night'); } catch (e) {}</script>
+        <script>try { var c = JSON.parse(localStorage.getItem('ps_night_choice') || 'null'), h = new Date().getHours(); if ((c && Date.now() - c.t < 432e5) ? c.on : (h >= 18 || h < 6)) { document.documentElement.classList.add('night'); document.querySelector('meta[name=theme-color]').content = '#141d1c'; } } catch (e) {}</script>
     @endunless
     @stack('head')
 </head>
@@ -34,17 +34,16 @@
         <label for="navtoggle" class="navbtn" aria-label="Admin menu">@include('partials.icon', ['ic' => 'menu'])</label>
     @endif
     <a class="brand" href="{{ route('home') }}">@include('partials.icon', ['ic' => 'bus', 'sz' => 30]) PASIJODA</a>
-    @guest
-        @unless (request()->routeIs('login', 'register', 'passenger'))
-            <a class="hlink" href="{{ route('login') }}">{{ __('Log in') }}</a>
-        @endunless
-    @endguest
     <details class="menu">
         <summary aria-label="Account and links">@include('partials.icon', ['ic' => 'user'])</summary>
         <div class="panel">
             @auth
                 <a href="{{ $myPage }}">{{ $user->isAdmin() ? 'Admin' : ($user->isDriver() ? 'Driver screen' : 'Map') }}</a>
             @else
+                {{-- 19122026 ai: Log in lives in this menu on every page (it was a header link on some pages only) --}}
+                @unless (request()->routeIs('login'))
+                    <a href="{{ route('login') }}">{{ __('Log in') }}</a>
+                @endunless
                 <a href="{{ route('passenger') }}">{{ __('Map (guest)') }}</a>
             @endauth
             <a href="{{ route('sus') }}">{{ __('Usability survey') }}</a>

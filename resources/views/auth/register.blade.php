@@ -30,7 +30,7 @@
             </div>
             @include('partials.password', ['id' => 'password', 'name' => 'password', 'label' => 'Password (at least 8 characters)', 'auto' => 'new-password'])
             @include('partials.password', ['id' => 'password_confirmation', 'name' => 'password_confirmation', 'label' => 'Confirm password', 'auto' => 'new-password'])
-            <p class="mb0"><button class="btn big" type="submit">Create account</button></p>
+            <p class="mb0"><button class="btn big" type="submit">@include('partials.icon', ['ic' => 'user']) Create account</button></p>
         </form>
     </div>
 @endsection

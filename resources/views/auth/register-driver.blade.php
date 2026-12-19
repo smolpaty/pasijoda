@@ -17,7 +17,7 @@
             <input id="password" type="password" name="password" required>
             <label for="password_confirmation">Confirm password</label>
             <input id="password_confirmation" type="password" name="password_confirmation" required>
-            <p><button class="btn" type="submit">Register as driver</button></p>
+            <p class="mb0"><button class="btn big" type="submit">@include('partials.icon', ['ic' => 'wheel']) Register as driver</button></p>
         </form>
         <p class="muted">Passenger? <a href="{{ route('register') }}">Register here</a>.</p>
     </div>

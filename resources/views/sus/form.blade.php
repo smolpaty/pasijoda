@@ -11,7 +11,7 @@
             <span class="ticksvg">@include('partials.icon', ['ic' => 'check', 'sz' => 56])</span>
             <h2>You already answered</h2>
             <p class="muted">This phone or account has already sent the survey. Thank you for your help.</p>
-            <a class="btn big" href="{{ route('home') }}">Back to start</a>
+            <a class="btn big" href="{{ route('home') }}">@include('partials.icon', ['ic' => 'bus']) Back to start</a>
         </div>
     @else
     @php $scale = [1 => 'Strongly disagree', 2 => 'Disagree', 3 => 'Neutral', 4 => 'Agree', 5 => 'Strongly agree']; @endphp

@@ -26,7 +26,8 @@
     <button id="btn-showme" class="fab" type="button" aria-label="{{ __('Show me') }}" title="{{ __('Show me') }}">@include('partials.icon', ['ic' => 'pin', 'sz' => 22])</button>
 
     <section class="sheet" id="sheet" aria-label="{{ __('Next jeepney') }}">
-        <div class="grab" aria-hidden="true"></div>
+        {{-- drag or tap the handle to fold the panel down to the distance and the main button (phones) --}}
+        <button id="grab" class="grab-btn" type="button" aria-expanded="true" aria-controls="sheet" aria-label="{{ __('Show more of the map') }}"><span class="grab"></span></button>
 
         <div id="gps-help" class="stale-note" role="alert" hidden></div>
 

@@ -32,7 +32,7 @@
             <strong>{{ $vehicle->plate }}</strong>
             <span id="net" class="badge">...</span>
             <span id="gps" class="badge">GPS...</span>
-            <button id="btn-night" class="btn small grey" type="button" aria-label="{{ __('Night mode') }}" style="margin-left:auto">@include('partials.icon', ['ic' => 'moon', 'sz' => 20])</button>
+            <button id="btn-night" class="iconbtn" type="button" aria-label="{{ __('Night mode') }}">@include('partials.icon', ['ic' => 'moon', 'sz' => 20])</button>
         </div>
         <div class="statusline"><span id="line-info"></span><span id="run-info"></span><span id="pos-age"></span><span id="updated"></span></div>
 
@@ -60,7 +60,7 @@
         </div>{{-- /drv-a --}}
         <div class="drv-b">
         <div class="card">
-            <h3 class="center mb-xs">{{ __('Passengers on board') }}</h3>
+            <h3 class="mb-xs">{{ __('Passengers on board') }}</h3>
             <div class="counter">
                 <button id="btn-minus" class="btn grey" type="button" aria-label="{{ __('Remove one passenger') }}">&minus;</button>
                 <div class="num" id="onboard">{{ $vehicle->on_board }}</div>
@@ -68,16 +68,16 @@
             </div>
             <p class="muted center mb0">{{ __('Capacity') }} <span id="capacity">{{ $vehicle->capacity }}</span> · <span id="stat-free" class="free"><b id="crem">0</b> {{ __('Free seats') }}</span></p>
             <div id="quick" class="quick" aria-label="{{ __('Set passengers on board') }}"></div>
+            <p class="counts mb0"><span><b id="n-ahead">0</b> {{ __('Waiting ahead') }}</span><span><b id="n-route">0</b> {{ __('On the route') }}</span></p>
         </div>
-        <p class="counts"><span><b id="n-ahead">0</b> {{ __('Waiting ahead') }}</span><span><b id="n-route">0</b> {{ __('On the route') }}</span></p>
         </div>{{-- /drv-b --}}
         </div>{{-- /drv --}}
 
         <div id="msg" class="msg" role="status" aria-live="polite"></div>
 
         <div class="card" id="list-card">
-            <h3 class="mb-xs">{{ __('Waiting passengers ahead (in route order)') }}</h3>
-            <ol id="stop-list" class="list" style="padding-left:22px"><li class="skel" aria-label="{{ __('Loading') }}"><span></span><span></span></li><li class="skel s2"><span></span><span></span></li><li class="skel"><span></span><span></span></li></ol>
+            <h3 class="mb-xs">{{ __('Next passengers') }}</h3>
+            <ol id="stop-list" class="list"><li class="skel" aria-label="{{ __('Loading') }}"><span></span><span></span></li><li class="skel s2"><span></span><span></span></li><li class="skel"><span></span><span></span></li></ol>
             <div id="list-more" class="muted"></div>
         </div>
 
