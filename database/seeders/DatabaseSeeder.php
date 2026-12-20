@@ -31,25 +31,24 @@ class DatabaseSeeder extends Seeder
                 'role' => User::ROLE_DRIVER, 'vehicle_id' => $vehicle->id]);
             $created[] = 'driver@pasijoda.test';
         }
+        if (!User::where('email', 'passenger@pasijoda.test')->exists()) {
+            User::create(['email' => 'passenger@pasijoda.test', 'name' => 'Sample Passenger', 'password' => Hash::make($password), 'role' => User::ROLE_PASSENGER]);
+            $created[] = 'passenger@pasijoda.test';
+        }
         if ($created && $this->command) {
             $this->command->warn('Created ' . implode(', ', $created) . ' with password: ' . $password . '  (change it after the first login)');
         }
 
-        // PLACEHOLDER route so the app can be tried. It is NOT the real
-        // Dasmarinas Bayan-Paliparan route: import the real one on Admin > Route.
+        // The Dasmarinas Bayan-Paliparan route, one line per direction, as [lat, lng] points in travel order.
+        // Only loaded into an empty table, so a route imported on Admin > Route is kept.
         if (RoutePoint::count() === 0) {
-            $points = [
-                ['lat' => 14.3294, 'lng' => 120.9367],
-                ['lat' => 14.3260, 'lng' => 120.9440],
-                ['lat' => 14.3225, 'lng' => 120.9510],
-                ['lat' => 14.3190, 'lng' => 120.9585],
-                ['lat' => 14.3150, 'lng' => 120.9660],
-                ['lat' => 14.3105, 'lng' => 120.9735],
-                ['lat' => 14.3060, 'lng' => 120.9805],
-            ];
-            $cum = (new RouteService($points))->cumulative();
-            foreach ($points as $i => $p) {
-                RoutePoint::create(['line' => 1, 'seq' => $i, 'lat' => $p['lat'], 'lng' => $p['lng'], 'cum_m' => round($cum[$i], 2)]);
+            $lines = json_decode(file_get_contents(database_path('seeders/data/route.json')), true, 512, JSON_THROW_ON_ERROR);
+            foreach ($lines as $line => $coords) {
+                $points = array_map(fn ($c) => ['lat' => $c[0], 'lng' => $c[1]], $coords);
+                $cum = (new RouteService($points))->cumulative();
+                foreach ($points as $i => $p) {
+                    RoutePoint::create(['line' => (int) $line, 'seq' => $i, 'lat' => $p['lat'], 'lng' => $p['lng'], 'cum_m' => round($cum[$i], 2)]);
+                }
             }
         }
     }

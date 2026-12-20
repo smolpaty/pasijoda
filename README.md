@@ -13,13 +13,16 @@ Chapter 2, Section 2.4, as a Progressive Web App.
 
 ## Set up
 ```bash
+git clone https://github.com/smolpaty/pasijoda.git
+cd pasijoda
 composer install
 copy .env.example .env          # Windows. On Linux/macOS: cp .env.example .env
 php artisan key:generate
 ```
 1. Create an empty MySQL database named `pasijoda_pickup` (phpMyAdmin), or change `DB_DATABASE` in `.env`.
 2. Check `DB_USERNAME` and `DB_PASSWORD` in `.env` (XAMPP default: `root` and empty).
-3. Create the tables and sample data:
+3. Optional: add `SEED_PASSWORD=your-password` to `.env` to choose the password of the sample accounts.
+4. Create the tables, the route and the sample accounts (no .sql file is needed):
 ```bash
 php artisan migrate --seed
 php artisan serve
@@ -39,15 +42,15 @@ php artisan schedule:work
 |---|---|---|
 | Admin | admin@pasijoda.test | printed once by `php artisan migrate --seed` (or `SEED_PASSWORD` in .env) |
 | Driver | driver@pasijoda.test | same as the admin |
-| Passenger | none needed | guest mode, or register on the site |
+| Passenger | passenger@pasijoda.test | same as the admin (optional: guest mode needs no account) |
 
 Drivers must log in. Only the admin creates driver accounts (Admin > Drivers).
 Passengers can use guest mode (a random token kept in the browser) or register.
 A passenger, guest or logged in, has at most one active waiting indication at a time.
 
 ## The route
-The seeder loads a **placeholder** route so the app can be tried. It is not the real route.
-Import the real Dasmariñas Bayan–Paliparan route at **Admin > Route** (GeoJSON LineString with
+The seeder loads the Dasmariñas Bayan–Paliparan route, one line per direction, from `database/seeders/data/route.json`.
+To replace it, import another route at **Admin > Route** (GeoJSON LineString with
 `[longitude, latitude]` pairs, or one `latitude,longitude` pair per line). The importer computes
 the cumulative distances once with the haversine formula.
 The route direction is the order of the points (start = Dasmariñas Bayan side if you import it that way).
@@ -89,7 +92,7 @@ representative average stop duration, assumed speed, and the "old position" limi
 ## Important notes
 - **HTTPS:** browsers allow GPS and service workers only on `localhost` or HTTPS. `php artisan serve` on your laptop works.
   For tests on phones, serve the app over HTTPS (for example a tunnel service or a server with a certificate).
-- **Placeholder values:** the route and the settings are examples until you set them.
+- **Starting values:** the settings are initial values until you tune them in the pilot drive.
 - **Not included in this version:** the expert ISO/IEC 25010 questionnaire, handling of direction of travel (the
   route has one direction), and multiple routes.
 - **OpenStreetMap tiles** are fine for a small pilot. Heavy use needs another tile provider.
