@@ -229,6 +229,21 @@ ul.list li.is-next{background:var(--brand-tint);border-radius:var(--r-s);padding
   table.stack td[data-label]::before{content:attr(data-label);display:block;margin-bottom:2px;color:var(--muted);font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
   table.stack td input,table.stack td select{width:100%!important;min-width:0!important}
   table.stack td.row{display:flex}
+  table.stack td[data-label]{overflow-wrap:anywhere}
+}
+table.cards td select,table.cards td input{min-width:140px}
+/* wide admin tables (drivers, stop logs): cards with the fields side by side until the full table fits */
+@media (max-width:1399px){
+  table.cards,table.cards tbody{display:block;width:100%}
+  table.cards thead{display:none}
+  table.cards tr{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
+  table.cards.roomy tr{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+  table.cards td{display:block;border:0;padding:6px 0;min-width:0;overflow-wrap:anywhere}
+  table.cards td:empty{display:none}
+  table.cards td[data-label]::before{content:attr(data-label);display:block;margin-bottom:2px;color:var(--muted);font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  table.cards td input,table.cards td select{width:100%!important;min-width:0!important}
+  table.cards td.row{display:flex;align-items:flex-end}
+  table.cards td[colspan]{grid-column:1/-1}
 }
 
 /* ---- start screen ---- */
@@ -385,9 +400,21 @@ html.night .banner.bad{color:#1a0705}
 .banner.stop .parabar{margin-left:auto;margin-right:auto;background:rgba(255,255,255,.3)}
 .parabar span{display:block;height:100%;width:0;background:currentColor;border-radius:inherit;transition:width 600ms var(--ease)}
 .counter{display:flex;align-items:center;justify-content:center;gap:22px}
-.counter .btn{width:80px;height:80px;min-height:80px;padding:0;border-radius:50%;font-size:2.4rem;font-weight:600}
+.counter .btn{flex:none;width:80px;height:80px;min-height:80px;padding:0;border-radius:50%;font-size:2.4rem;font-weight:600}
 .counter .btn.grey{background:var(--sunken)}
 .counter .num{min-width:2.5ch;text-align:center;font-size:3.4rem;font-weight:800;letter-spacing:-.03em}
+/* small phones: round counter buttons, and the night button stays beside the plate while the chips wrap below */
+@media (max-width:379px){
+  .statusrow strong{flex:1}
+  .statusrow .iconbtn{order:1}
+  .statusrow .badge{order:2}
+  .statusrow::after{content:"";order:1;flex-basis:100%;height:0;margin-top:-8px}
+}
+@media (max-width:359px){
+  .counter{gap:10px}
+  .counter .btn{width:72px;height:72px;min-height:72px}
+  .banner.ahead .action{font-size:1.6rem}
+}
 .counts{display:flex;justify-content:center;gap:18px;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:.95rem}
 .counts b,.free b{color:var(--ink);font-size:1.05rem}
 .free.full,.free.full b{color:var(--bad-fg)}

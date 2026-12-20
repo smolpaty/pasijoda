@@ -18,7 +18,7 @@
     @endif
 
     <div class="card scroll">
-        <table class="stack">
+        <table class="cards roomy">
             <thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Jeepney</th><th>New password (optional)</th><th></th></tr></thead>
             <tbody>
             @forelse ($drivers as $d)

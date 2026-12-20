@@ -65,26 +65,26 @@
     @endif
 
     <div class="card scroll">
-        <table>
+        <table class="cards">
             <thead><tr><th>#</th><th>Run</th><th>Scen.</th><th>Jeepney</th><th>Line</th><th>Started</th><th>Dur. (s)</th><th>Type</th><th>Terminal</th><th>Board/Alight</th><th>Waiting at start</th><th>Nearest (m)</th><th>Zero demand</th><th>Advice shown</th><th>Review</th></tr></thead>
             <tbody>
             @forelse ($logs as $l)
                 <tr>
-                    <td>{{ $l->id }}</td>
-                    <td>{{ $l->run_id }}</td>
-                    <td>{{ $l->scenario_code }}</td>
-                    <td>{{ $l->vehicle?->plate }}</td>
-                    <td>{{ $l->line }}</td>
-                    <td>{{ $l->started_at->format('Y-m-d H:i:s') }}</td>
-                    <td>{{ $l->duration_s ?? 'in progress' }}</td>
-                    <td>{{ $l->stop_type }}</td>
-                    <td>{{ $l->in_terminal ? 'Yes' : '' }}</td>
-                    <td>{{ $l->boarded_count }}/{{ $l->alighted_count }}</td>
-                    <td>{{ $l->active_at_start }}</td>
-                    <td>{{ $l->nearest_indication_m === null ? '' : number_format($l->nearest_indication_m, 0) }}</td>
-                    <td>{{ $l->is_zero_demand ? 'Yes' : 'No' }}</td>
-                    <td>{{ $l->recommendation_at_start }}</td>
-                    <td>{{ $l->needs_review ? 'Check' : '' }}</td>
+                    <td data-label="#">{{ $l->id }}</td>
+                    <td data-label="Run">{{ $l->run_id }}</td>
+                    <td data-label="Scenario">{{ $l->scenario_code }}</td>
+                    <td data-label="Jeepney">{{ $l->vehicle?->plate }}</td>
+                    <td data-label="Line">{{ $l->line }}</td>
+                    <td data-label="Started">{{ $l->started_at->format('Y-m-d H:i:s') }}</td>
+                    <td data-label="Duration (s)">{{ $l->duration_s ?? 'in progress' }}</td>
+                    <td data-label="Type">{{ $l->stop_type }}</td>
+                    <td data-label="Terminal">{{ $l->in_terminal ? 'Yes' : '' }}</td>
+                    <td data-label="Board/Alight">{{ $l->boarded_count }}/{{ $l->alighted_count }}</td>
+                    <td data-label="Waiting at start">{{ $l->active_at_start }}</td>
+                    <td data-label="Nearest (m)">{{ $l->nearest_indication_m === null ? '' : number_format($l->nearest_indication_m, 0) }}</td>
+                    <td data-label="Zero demand">{{ $l->is_zero_demand ? 'Yes' : 'No' }}</td>
+                    <td data-label="Advice shown">{{ $l->recommendation_at_start }}</td>
+                    <td data-label="Review">{{ $l->needs_review ? 'Check' : '' }}</td>
                 </tr>
             @empty
                 <tr><td colspan="15" class="muted">No stops logged yet.</td></tr>

@@ -1,14 +1,15 @@
 # HANDOUT
-Updated: 2026-12-15 | Single account (Patrick uses only this one now) | Delivered: one big zip (revamp) | Applied by Patrick: not yet
+Updated: 2026-12-20 | Applied by Patrick: yes (migrations run on the local database on 20 Dec)
 
 ## Status
 The revamp plus the UI polish batch is built and sandbox-tested: driver approval, jeepney-delete block, same-plate note, new design system on every page (DESIGN.md), local Leaflet script, cleanup, docs. Sandbox: `php -l`, `node --check`, `view:cache`, `php artisan test` (46 passed), and a browser run of register driver -> approval -> driver screen -> counter -> passenger waiting and cancel. **Not tested on a real phone, real GPS or a live map** (the sandbox has no map tiles or GPS).
 
 ## Next task
-1. Patrick applies the zip (steps in the delivery message), runs `php artisan migrate`, `php artisan view:cache`, `php artisan test` (expect 46 passed) and `scripts\get-leaflet.ps1`.
-2. Click through the checklist: login/register, driver approval, driver screen, passenger waiting, admin Drivers, jeepney delete block, route page, settings lock.
-3. Report only the errors (command + error lines).
-4. Then push the whole project to GitHub.
+1. HTTPS hosting (PD12), then test on a real phone with real GPS.
+2. Pilot drive: tune the initial values, then lock the settings.
+
+## Database and layout batch (20 Dec, approved by Patrick)
+Done: the two 15 Dec migrations are applied; the 10 early stop logs with overwritten start times were cleared (backup kept outside the repo); admin Drivers and Stop logs show as cards below 1400 px; driver counter buttons stay round and the night button stays beside the plate on small phones. Tests: 59 passed. Layout checked in headless Chrome from 320 to 1920 px with demo data, not on a real phone.
 
 ## Pending
 - PD11 FT-01..09 / S1..S5 names: paper tables not available; tests are named by rule.
