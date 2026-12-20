@@ -11,13 +11,15 @@ The revamp plus the UI polish batch is built and sandbox-tested: driver approval
 ## Database and layout batch (20 Dec, approved by Patrick)
 Done: the two 15 Dec migrations are applied; the 10 early stop logs with overwritten start times were cleared (backup kept outside the repo); admin Drivers and Stop logs show as cards below 1400 px; driver counter buttons stay round and the night button stays beside the plate on small phones. Tests: 59 passed. Layout checked in headless Chrome from 320 to 1920 px with demo data, not on a real phone.
 
+## Consistency batch (20 Dec, approved by Patrick)
+Done: Tagalog removed; night mode on admin and error pages; calibration loads the current stop detection; privacy page follows Settings; "Commuter" for the role; admin headings match the menu; shared route map and password field; unused driver sign-up page deleted. See DECISIONS.md.
+
 ## Pending
 - PD11 FT-01..09 / S1..S5 names: paper tables not available; tests are named by rule.
 - PD12 HTTPS and hosting (HOSTING.md): open. Phones need HTTPS for GPS.
 - Classmates confirm Working rules (DECISIONS.md); retention periods; consent wording; baseline run decision.
 - Pilot drive to tune the untuned initial values (SETTINGS.md); lock settings before the formal evaluation.
 - Real one-direction route files (optional; replaces the split halves).
-- Tagalog wording (lang/fil.json) needs a check by a native speaker before the SUS sessions.
 
 ## Safety, screens and motion batch (15 Dec, approved by Patrick)
 Done: SUS one-per-phone + admin exclude + rate limit; login and register limits; styled error pages; logged-out driver goes to login and back; forgot-password help on login; commuter consent notice and /privacy page; "Almost here!" alert, waiting timer card, Show me, folded list, first-time guide; driver landscape layout, PARA bar, automatic night mode; SUS one statement per screen; admin live map, zero demand charts, SUS spread chart; live count on start screen; role badge; motion (DESIGN.md, Motion). Tests: 59 passed (8 new in SafetyAndScreensTest). Checked in headless Chrome on a throwaway SQLite copy: start, commuter (guide, consent, waiting card), driver portrait and landscape, SUS form, admin dashboard map and SUS chart, 404 page.

@@ -31,11 +31,10 @@
     if (f && f.action && /\/logout\/?$/.test(f.action)) PS.clearLocal();
   });
 
-  // ---- language: Tagalog strings come from lang/fil.json (window.PS_LANG); English is the key itself ----
-  PS.T = window.PS_LANG || {};
+  // ---- text with values filled in ----
   // PS.t('About :dist away', { dist: '400 m' })
   PS.t = function (s, vars) {
-    let r = PS.T[s] || s;
+    let r = s;
     if (vars) Object.keys(vars).forEach((k) => { r = r.split(':' + k).join(vars[k]); });
     return r;
   };
@@ -319,7 +318,7 @@ PS.makeMap = function (elId, route, opts) {
     el._psAnim = requestAnimationFrame(step);
   };
 
-  // Night mode for the driver screen: automatic from 6 pm to 6 am, unless the driver chose in the last 12 hours.
+  // Night mode: automatic from 6 pm to 6 am, unless this phone chose in the last 12 hours.
   PS.nightAuto = function () { const h = new Date().getHours(); return h >= 18 || h < 6; };
   PS.nightChoice = function () {
     try { const v = JSON.parse(localStorage.getItem('ps_night_choice') || 'null'); return v && Date.now() - v.t < 12 * 3600 * 1000 ? v.on : null; } catch (e) { return null; }
@@ -492,7 +491,7 @@ PS.makeMap = function (elId, route, opts) {
     bad.forEach((el) => PS.bump(el, 'shake'));
     const firstBad = document.querySelector('input.is-bad');
     if (firstBad && !document.activeElement.matches('input')) firstBad.focus();
-    // Day / night (redesign 19122026): every screen except admin follows the clock unless this phone chose.
+    // Day / night (redesign 19122026): every screen follows the clock unless this phone chose.
     const themeBtn = document.getElementById('btn-theme');
     if (themeBtn) {
       themeBtn.addEventListener('click', () => { PS.setNight(!document.documentElement.classList.contains('night')); const m = themeBtn.closest('details'); if (m) m.open = false; });

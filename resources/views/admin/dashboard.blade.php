@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Admin')
+@section('title', 'Dashboard')
 
 @push('head')
     @include('partials.leaflet', ['part' => 'css', 'cluster' => false])
@@ -40,7 +40,7 @@
     </div>
 
     <div class="card">
-        <h3>Established route</h3>
+        <h3>Route</h3>
         @php $any = false; @endphp
         @foreach ($routes as $line => $r)
             @if (!$r->isEmpty())

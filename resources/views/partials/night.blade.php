@@ -1,0 +1,2 @@
+{{-- Night mode on every screen: automatic 6 pm - 6 am unless this phone chose in the last 12 hours (same rule as PS.nightChoice). Runs before paint. --}}
+<script>try { var c = JSON.parse(localStorage.getItem('ps_night_choice') || 'null'), h = new Date().getHours(); if ((c && Date.now() - c.t < 432e5) ? c.on : (h >= 18 || h < 6)) { document.documentElement.classList.add('night'); document.querySelector('meta[name=theme-color]').content = '#141d1c'; } } catch (e) {}</script>

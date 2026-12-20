@@ -1,10 +1,12 @@
-{{-- Password field with a Show/Hide button and its own error line. Vars: id, name, label, auto --}}
+{{-- Password field with a Show/Hide button and its own error line. Vars: id, name, label, auto; errorOnTop = the page lists errors at the top, so none here --}}
 <label for="{{ $id }}">{{ $label }}</label>
 <div class="pw">
-    <input id="{{ $id }}" type="password" name="{{ $name }}" required autocomplete="{{ $auto }}" class="@error($name) is-bad @enderror">
+    <input id="{{ $id }}" type="password" name="{{ $name }}" required autocomplete="{{ $auto }}" @empty($errorOnTop) class="@error($name) is-bad @enderror" @endempty>
     <button type="button" class="pwtoggle" aria-pressed="false" aria-controls="{{ $id }}">Show</button>
 </div>
-@error($name)<div class="field-err" role="alert">{{ $message }}</div>@enderror
+@empty($errorOnTop)
+    @error($name)<div class="field-err" role="alert">{{ $message }}</div>@enderror
+@endempty
 @once
     @push('scripts')
         <script>

@@ -13,11 +13,7 @@
     {{-- ?v= is the file's change time, so phones fetch a new file after an update (the service worker keeps old URLs) --}}
     <link rel="preload" href="{{ asset('fonts/figtree-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
-    {{-- Night mode (redesign 19122026: commuter, driver and start screens, not admin): automatic 6 pm - 6 am unless
-         this phone chose in the last 12 hours (same rule as PS.nightChoice). Runs before paint. --}}
-    @unless (request()->routeIs('admin.*'))
-        <script>try { var c = JSON.parse(localStorage.getItem('ps_night_choice') || 'null'), h = new Date().getHours(); if ((c && Date.now() - c.t < 432e5) ? c.on : (h >= 18 || h < 6)) { document.documentElement.classList.add('night'); document.querySelector('meta[name=theme-color]').content = '#141d1c'; } } catch (e) {}</script>
-    @endunless
+    @include('partials.night')
     @stack('head')
 </head>
 <body>
@@ -47,14 +43,7 @@
                 <a href="{{ route('passenger') }}">{{ __('Map (guest)') }}</a>
             @endauth
             <a href="{{ route('sus') }}">{{ __('Usability survey') }}</a>
-            @unless ($inAdmin)
                 <button id="btn-theme" class="linkbtn" type="button">{{ __('Dark / light screen') }}</button>
-            @endunless
-            @if (app()->getLocale() === 'fil')
-                <a href="{{ route('lang', 'en') }}" lang="en">English</a>
-            @else
-                <a href="{{ route('lang', 'fil') }}" lang="fil">Tagalog</a>
-            @endif
             @auth
                 {{-- 12102026 start pat Account --}}
                 <a href="{{ route('account') }}">My account ({{ $user->name }})</a>
@@ -85,9 +74,6 @@
     </main>
 @endif
 
-@if (app()->getLocale() === 'fil' && is_file(lang_path('fil.json')))
-    <script>window.PS_LANG = {!! json_encode(json_decode(file_get_contents(lang_path('fil.json')), true) ?: new stdClass, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) !!};</script>
-@endif
 <script src="{{ asset('js/common.js') }}?v={{ filemtime(public_path('js/common.js')) }}"></script>
 @stack('scripts')
 <script>

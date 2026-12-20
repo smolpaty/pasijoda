@@ -1,11 +1,11 @@
 @extends('layouts.app')
-@section('title', 'Stop detection calibration')
+@section('title', 'Calibration')
 @section('main_class', 'wide')
 
 @section('content')
-    <h2>Stop detection calibration</h2>
+    <h2>Calibration</h2>
     <details class="how"><summary>How this works</summary>
-        <p class="muted mt0">Pick a recorded run. The page replays its GPS trail with the values below and compares the detected stops with the observer notes ("it stopped now" taps). Change the values, press Replay, and when the match is good copy them to the Settings page.</p>
+        <p class="muted mt0">Tunes the stop detection. Pick a recorded run. The page replays its GPS trail with the values below and compares the detected stops with the observer notes ("it stopped now" taps). Change the values, press Replay, and when the match is good copy them to the Settings page.</p>
     </details>
 
     <div class="card">
@@ -32,7 +32,7 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/stopdetect.js') }}"></script>
+    <script src="{{ asset('js/stopdetect.js') }}?v={{ filemtime(public_path('js/stopdetect.js')) }}"></script>
     <script>
         (function () {
             var data = null, tol = 15;

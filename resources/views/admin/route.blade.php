@@ -6,7 +6,7 @@
 @endpush
 
 @section('content')
-    <h2>Established route</h2>
+    <h2>Route</h2>
 
     @php $loaded = collect($routes)->filter(fn ($r) => !$r->isEmpty()); @endphp
     @if ($loaded->isEmpty())
@@ -74,21 +74,8 @@
 @push('scripts')
     @include('partials.leaflet', ['part' => 'js', 'cluster' => false])
     <script>
-        (function () {
-            var lines = @json(collect($routes)->map(fn ($r) => array_map(fn ($p) => [$p['lat'], $p['lng']], $r->points()))->all());
-            var colors = { 1: '#007a6d', 2: '#6a4fb3' };
-            var map = L.map('map', { inertia: false, maxBoundsViscosity: 1.0 });
-            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
-            var bounds = null;
-            Object.keys(lines).forEach(function (k) {
-                if (!lines[k].length) { return; }
-                var pl = L.polyline(lines[k], { color: colors[k] || '#555', weight: k == 2 ? 3 : 5, opacity: 0.85 }).addTo(map);
-                bounds = bounds ? bounds.extend(pl.getBounds()) : pl.getBounds();
-            });
-            map.fitBounds(bounds, { padding: [30, 30] });
-            map.setMaxBounds(bounds.pad(0.1));
-            map.setMinZoom(map.getZoom());
-        })();
+        // the same map as on the other screens (line styles, day and night colours)
+        document.addEventListener('DOMContentLoaded', async function () { PS.makeMap('map', await PS.loadRoute()); });
     </script>
 @endpush
 @endif

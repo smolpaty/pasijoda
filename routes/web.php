@@ -13,11 +13,6 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
-// ---- language of the commuter and driver screens (English or Tagalog), kept in a cookie for a year ----
-Route::get('/lang/{code}', function (string $code) {
-    return back()->withCookie(cookie('ps_lang', $code, 60 * 24 * 365));
-})->whereIn('code', \App\Http\Middleware\SetLocale::LOCALES)->name('lang');
-
 // ---- authentication (drivers log in; passengers may log in or use guest mode) ----
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -47,7 +42,10 @@ Route::post('/sus', [SusController::class, 'store'])->middleware('throttle:5,1')
 Route::get('/sus/thanks', [SusController::class, 'thanks'])->name('sus.thanks');
 
 // ---- privacy notice (what the commuter screen records) ----
-Route::view('/privacy', 'privacy')->name('privacy');
+Route::get('/privacy', fn () => view('privacy', [
+    'keepDays' => (int) \App\Models\Setting::val('guest_retention_days'),
+    'windowMin' => (int) ceil(\App\Models\Setting::val('activity_window_min')),
+]))->name('privacy');
 
 // ---- JSON endpoints used by the PWA ----
 Route::prefix('api')->name('api.')->group(function () {

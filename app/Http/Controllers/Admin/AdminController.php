@@ -192,7 +192,7 @@ class AdminController extends Controller
     public function vehicleStore(Request $request)
     {
         $data = $request->validate([
-            'plate' => 'required|string|max:30|unique:vehicles,plate',
+            'plate' => 'required|string|max:20|unique:vehicles,plate',
             'name' => 'nullable|string|max:60',
             'capacity' => 'required|integer|between:1,60',
         ]);
@@ -201,7 +201,7 @@ class AdminController extends Controller
                 throw ValidationException::withMessages(['plate' => 'That plate number already exists.']);
             }
         }
-        Vehicle::create($data);
+        Vehicle::create(['plate' => strtoupper(trim($data['plate']))] + $data);   // same as a driver's own plate
         return back()->with('status', 'Jeepney added.');
     }
 

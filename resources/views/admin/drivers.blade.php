@@ -2,7 +2,7 @@
 @section('title', 'Drivers')
 
 @section('content')
-    <h2>Driver accounts</h2>
+    <h2>Drivers</h2>
     <details class="how"><summary>How this works</summary>
         <p class="muted mt0">Drivers can register themselves with their plate number. A new account stays <strong>Pending</strong> until you approve it here. You can also create driver accounts yourself.</p>
         <p class="muted">To approve a driver, check that the plate number is really theirs. Choose a different jeepney and press Save first if it is wrong, then Approve.</p>
@@ -66,7 +66,7 @@
             <div class="grid two">
                 <div><label for="name">Name</label><input id="name" type="text" name="name" required></div>
                 <div><label for="email">Email</label><input id="email" type="email" name="email" required></div>
-                <div><label for="password">Password (at least 8 characters)</label><input id="password" type="password" name="password" required autocomplete="new-password"></div>
+                <div>@include('partials.password', ['id' => 'password', 'name' => 'password', 'label' => 'Password (at least 8 characters)', 'auto' => 'new-password', 'errorOnTop' => true])</div>
                 <div>
                     <label for="vehicle_id">Jeepney</label>
                     <select id="vehicle_id" name="vehicle_id">

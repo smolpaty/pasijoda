@@ -35,13 +35,6 @@
                     <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
                 </a>
             </div>
-            <p class="langrow">
-                @if (app()->getLocale() === 'fil')
-                    <a href="{{ route('lang', 'en') }}" lang="en">English</a>
-                @else
-                    <a href="{{ route('lang', 'fil') }}" lang="fil">Tagalog</a>
-                @endif
-            </p>
         </div>
         <div id="homemap" class="homemap" role="img" aria-label="{{ __('Map of the route') }}" data-css="{{ $lb }}/leaflet.css" data-js="{{ $lb }}/leaflet.js">
             <span class="maploading">{{ __('Loading map...') }}</span>

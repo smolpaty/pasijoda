@@ -1,9 +1,10 @@
 {{-- 12102026 start pat Admin Tools --}}
 @extends('layouts.app')
-@section('title', 'Data and admins')
+@section('title', 'Data & admins')
 
 @section('content')
-    <h2>Clear test data</h2>
+    <h2>Data &amp; admins</h2>
+    <h3>Clear test data</h3>
     <p class="muted">Use before the formal evaluation. This cannot be undone.</p>
     @if ($locked)<div class="stale-note" role="status"><strong>Settings are locked, so clearing is blocked.</strong></div>@endif
     <div class="card">
@@ -23,7 +24,7 @@
         @endforeach
     </div>
 
-    <h2>Administrators</h2>
+    <h3>Administrators</h3>
     <div class="card scroll">
         <table class="stack">
             <thead><tr><th>Name</th><th>Email</th><th></th></tr></thead>
@@ -52,8 +53,7 @@
             <input id="an" type="text" name="name" required>
             <label for="ae">Email</label>
             <input id="ae" type="email" name="email" required>
-            <label for="ap">Password (at least 8 characters)</label>
-            <input id="ap" type="password" name="password" required>
+            @include('partials.password', ['id' => 'ap', 'name' => 'password', 'label' => 'Password (at least 8 characters)', 'auto' => 'new-password', 'errorOnTop' => true])
             <p><button class="btn" type="submit">Create admin</button></p>
         </form>
     </div>

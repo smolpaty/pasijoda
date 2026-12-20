@@ -8,7 +8,7 @@
     <div class="card narrow">
         @include('auth._tabs')
         <h2 class="mb-xs">Welcome back</h2>
-        <p class="muted mt0">Drivers and admins log in here.</p>
+        <p class="muted mt0">Commuters, drivers and admins log in here.</p>
         <form method="POST" action="{{ route('login') }}">
             @csrf
             <label for="email">Email</label>

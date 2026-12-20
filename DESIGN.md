@@ -167,7 +167,7 @@ components:
 
 PASIJODA follows the familiar ride-app pattern (Angkas, Grab, Google Maps transit, Sakay.ph) and aims to do it at the same level of care. The commuter screen is a full-screen map with one panel that answers one question: how far is my jeepney? The driver screen answers another: stop or go? Everything else is secondary and sits lower or folded away.
 
-Surfaces are flat white (by day) or near-black (at night) with no gradients. One teal is the brand and the only "you can press this" colour. Green, amber and red appear only to show state. Shadows are used only for things that float over the map. Commuter, driver, start, login and survey screens switch to dark from 6 pm to 6 am (a menu item overrides this for 12 hours); admin always stays light.
+Surfaces are flat white (by day) or near-black (at night) with no gradients. One teal is the brand and the only "you can press this" colour. Green, amber and red appear only to show state. Shadows are used only for things that float over the map. Every screen, admin included, switches to dark from 6 pm to 6 am (a menu item overrides this for 12 hours).
 
 The system rejects the stacked-card dashboard, gradient hero boxes, coloured glow shadows and status-chip clutter of the earlier looks, and anything playful, jeepney-kitsch, bank-like or techy.
 
@@ -223,7 +223,7 @@ The type is deliberately light (changed Dec 19 2026 because 700-900 everywhere r
 - Commuter: map fixed full-bleed under the header. Phone: bottom panel up to 62% of the screen height, with a grab handle; the locate button floats just above the panel's top right. 720px and wider: the panel floats 16px from the left and top, 400px wide, over a full-height map.
 - Other pages: content column max 1180px with 16px padding (20px from 768px); app screens 720px; login and forms 440px.
 - Driver in short landscape (max-height 600px): two columns, banner and counter left, the rest right.
-- Admin: sidebar 250px from 1024px; below that it opens from the menu button. Tables turn into stacked label/value rows below 900px.
+- Admin: sidebar 250px from 1024px; below that it opens from the menu button. Tables turn into stacked label/value rows below 900px (Drivers and Stop logs: field cards below 1400px).
 - Spacing steps in use: 4, 8, 12, 16, with 10px and 14px inside components. Touch targets: 52px for main controls, never under 44px.
 
 ## Elevation & Depth
@@ -305,4 +305,3 @@ Interruptions: the hold fill eases back when released early and a new press cont
 - **Don't** add a second font, images, or CSS/JS frameworks; the app must stay fast on low-end phones.
 - **Don't** add hover-only effects, tilt, confetti or other decorative motion. Hover styles apply only to a mouse (`(hover:hover) and (pointer:fine)`); touch gets press feedback instead.
 - **Don't** put Angkas or Grab branding, colours or marks anywhere.
-- **Don't** make admin dark; night mode is for the street screens only.

@@ -2,18 +2,18 @@
 @section('title', 'SUS results')
 
 @section('content')
-    <h2>System Usability Scale results</h2>
+    <h2>SUS results</h2>
 
     <div class="grid stats">
         <div class="card stat"><div class="n">{{ $n }}</div><div class="muted">Responses counted</div></div>
         <div class="card stat"><div class="n">{{ $overall !== null ? number_format($overall, 1) : '-' }}</div><div class="muted">Mean SUS (all)</div></div>
-        <div class="card stat"><div class="n">{{ $byType['passenger']['mean'] !== null ? number_format($byType['passenger']['mean'], 1) : '-' }}</div><div class="muted">Passengers (n = {{ $byType['passenger']['n'] }})</div></div>
+        <div class="card stat"><div class="n">{{ $byType['passenger']['mean'] !== null ? number_format($byType['passenger']['mean'], 1) : '-' }}</div><div class="muted">Commuters (n = {{ $byType['passenger']['n'] }})</div></div>
         <div class="card stat"><div class="n">{{ $byType['driver']['mean'] !== null ? number_format($byType['driver']['mean'], 1) : '-' }}</div><div class="muted">Drivers (n = {{ $byType['driver']['n'] }})</div></div>
     </div>
 
     <div class="card">
         <p style="margin:0">
-            Benchmark: {{ $benchmark }} (Hyzy et al., 2022; a general reference from digital health apps, not a transport standard).
+            SUS is the System Usability Scale, 0 to 100. Benchmark: {{ $benchmark }} (Hyzy et al., 2022; a general reference from digital health apps, not a transport standard).
             @if ($overall !== null)
                 The overall mean is {{ $overall > $benchmark ? 'above' : ($overall == $benchmark ? 'equal to' : 'below') }} the benchmark ({{ $overall > $benchmark ? 'above average' : ($overall == $benchmark ? 'average' : 'below average') }}).
             @endif
@@ -43,7 +43,7 @@
             @forelse ($all as $r)
                 <tr class="{{ $r->excluded ? 'is-excluded' : '' }}">
                     <td data-label="#">{{ $r->id }}</td>
-                    <td data-label="Type">{{ ucfirst($r->respondent_type) }}</td>
+                    <td data-label="Type">{{ $r->respondent_type === 'passenger' ? 'Commuter' : ucfirst($r->respondent_type) }}</td>
                     <td data-label="Answers">{{ implode(', ', $r->answers) }}</td>
                     <td data-label="Score">{{ number_format($r->score, 1) }}</td>
                     <td data-label="Date">{{ $r->created_at->format('Y-m-d H:i') }}</td>

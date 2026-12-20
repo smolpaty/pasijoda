@@ -16,7 +16,7 @@
                     <td data-label="On board">{{ $v->on_board }}</td>
                     <td data-label="Last position">{{ $v->position_at ? $v->position_at->diffForHumans() : 'never' }}</td>
                     <td class="row">
-                        <button class="btn small" type="submit" form="uf{{ $v->id }}">Save</button>
+                        <button class="btn small grey" type="submit" form="uf{{ $v->id }}">Save</button>
                         <button class="btn small danger" type="submit" form="df{{ $v->id }}">Delete</button>
                     </td>
                 </tr>
@@ -37,7 +37,7 @@
         <form method="POST" action="{{ route('admin.vehicles.store') }}">
             @csrf
             <div class="grid two">
-                <div><label for="plate">Plate number</label><input id="plate" type="text" name="plate" required></div>
+                <div><label for="plate">Plate number</label><input id="plate" type="text" name="plate" required maxlength="20" autocapitalize="characters" autocorrect="off" spellcheck="false" class="plate"></div>
                 <div><label for="name">Name (optional)</label><input id="name" type="text" name="name"></div>
                 <div><label for="capacity">Capacity (passengers)</label><input id="capacity" type="number" name="capacity" value="18" min="1" max="60" required></div>
             </div>

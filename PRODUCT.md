@@ -30,7 +30,7 @@ Built for one real jeepney route, not generic transit: demand comes from commute
 - Admin: dashboard with live map, route import, jeepneys, drivers, settings (lockable), test runs and scenarios, stop logs with charts, calibration, SUS results, data export.
 - Distances are estimates with an error bound; there is no ETA (the paper promises distance, not time).
 - Stack: Laravel + Blade, one CSS file, one font file, plain JavaScript, Leaflet served locally, no CSS or JS frameworks, no images. Must stay fast on low-end phones.
-- Languages: English by default with a Tagalog switch for the start, commuter and driver screens (lang/fil.json; needs a native-speaker check). Admin, login and server errors stay English.
+- Language: English only.
 
 ## Brand Commitments
 - The name **PASIJODA** must stay. Colours, logo and typography are open for the redesign (decided 2026-12-19).
@@ -50,4 +50,4 @@ Built for one real jeepney route, not generic transit: demand comes from commute
 5. Local and specific: it is a Dasmariñas jeepney route, not a generic transit app.
 
 ## Accessibility & Inclusion
-WCAG AA contrast and touch targets of at least 44 px; colour is never the only signal; reduced-motion users get the end state; works with the phone's larger text setting; plain words in English and Tagalog.
+WCAG AA contrast and touch targets of at least 44 px; colour is never the only signal; reduced-motion users get the end state; works with the phone's larger text setting; plain words.
